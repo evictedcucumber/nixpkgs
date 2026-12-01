@@ -71,6 +71,11 @@ stdenv.mkDerivation {
     done
   '';
 
+  passthru = {
+    targetPlatforms = [ "x86_64-linux" ];
+    badTargetPlatforms = [ ];
+  };
+
   meta = {
     description = "Rust toolchain from the official dist manifest";
     homepage = "https://www.rust-lang.org";

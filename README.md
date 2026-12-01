@@ -93,11 +93,11 @@ devShells.x86_64-linux.default = pkgs.mkShell {
 
 It supports stable versions (`1.85.0`, or `1.85` for the newest patch release), dated nightlies (`nightly-2026-11-19`), and the file's `components`, `targets`, and `profile`. Toolchains are built from the official Rust dist manifests pinned in `pkgs/rustToolchainFor/manifests.json`. For a channel that isn't there, run `pkgs/rustToolchainFor/update.sh <channel>` and commit the result. CI adds each new stable release and each day's nightly.
 
-rust-overlay's `pkgs.rust-bin` is also included, in both `pkgs` and `pkgs.stable`, for example `pkgs.rust-bin.stable.latest.default.override { targets = [ "wasm32-unknown-unknown" ]; }`. CI pins the latest rust-overlay commit daily.
+rust-overlay's `pkgs.rust-bin` is also included, in both `pkgs` and `pkgs.stable` (which has no `nightly` or `selectLatestNightlyWith`), for example `pkgs.rust-bin.stable.latest.default.override { targets = [ "wasm32-unknown-unknown" ]; }`. CI pins the latest rust-overlay commit daily.
 
 ### Fall back to stable
 
-When a package is broken on unstable, take it from `pkgs.stable` instead, for example `pkgs.stable.hello`. It is stable nixpkgs with rust-overlay's `rust-bin`, but without this repo's packages or overrides. Add `my-nixpkgs.overlays.stable` next to `overlays.default` to get it. It inherits `allowUnfree`, `allowUnfreePredicate`, `permittedInsecurePackages`, and `allowInsecurePredicate` from your config.
+When a package is broken on unstable, take it from `pkgs.stable` instead, for example `pkgs.stable.hello`. It is stable nixpkgs with rust-overlay's `rust-bin` (without nightlies), but without this repo's packages or overrides. Add `my-nixpkgs.overlays.stable` next to `overlays.default` to get it. It inherits `allowUnfree`, `allowUnfreePredicate`, `permittedInsecurePackages`, and `allowInsecurePredicate` from your config.
 
 If you need stable nixpkgs elsewhere, take it from this repo too, so a second copy isn't fetched:
 

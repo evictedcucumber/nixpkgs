@@ -40,23 +40,21 @@ jobs:
             in pkgs.nix-update.override { nix = pkgs.nixVersions.nix_2_34; }')/bin/nix-update
           for dir in pkgs/*/; do
             pkg=$(basename "$dir")
-            if ! "$nix_update" --flake "$pkg"; then
+            # A package with its own update.sh prints what it added; the rest go through nix-update.
+            if [ -x "$dir/update.sh" ]; then
+              updated=$(nix shell --inputs-from . nixpkgs#curl nixpkgs#jq -c "$dir/update.sh") &&
+                version=${updated//$'\n'/, }
+            else
+              "$nix_update" --flake "$pkg" && version=$(nix eval --raw ".#$pkg.version")
+            fi || {
               echo "::warning::Failed to update $pkg"
               git checkout -- "$dir"
               continue
-            fi
+            }
             if ! git diff --quiet -- "$dir"; then
-              version=$(nix eval --raw ".#$pkg.version")
               git commit -m "chore($pkg): update to $version" -- "$dir"
             fi
           done
-
-      - name: Update Rust manifests
-        run: |
-          added=$(nix shell --inputs-from . nixpkgs#curl nixpkgs#jq -c rust/update.sh)
-          if [ -n "$added" ]; then
-            git commit -m "chore(rust): add ${added//$'\n'/, } manifests" -- rust/manifests.json
-          fi
 
       - name: Check
         run: nix flake check -L

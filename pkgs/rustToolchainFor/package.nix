@@ -1,7 +1,6 @@
-# `pkgs.rustToolchainFor`: Rust toolchains from official dist manifests pinned in manifests.json.
-final: prev:
+# Rust toolchains from official dist manifests pinned in manifests.json.
+{ lib, callPackage }:
 let
-  inherit (prev) lib;
   manifests = lib.importJSON ./manifests.json;
   stable = builtins.sort (a: b: builtins.compareVersions a b > 0) (
     lib.filter (channel: builtins.match "1\\.[0-9]+\\.[0-9]+" channel != null) (lib.attrNames manifests)
@@ -22,7 +21,7 @@ let
     if found != null && manifests ? ${found} then
       found
     else
-      throw "rust channel '${channel}' is not in rust/manifests.json; use 1.x.y, 1.x, stable, or nightly-YYYY-MM-DD, and add missing ones with rust/update.sh <channel>";
+      throw "rust channel '${channel}' is not in pkgs/rustToolchainFor/manifests.json; use 1.x.y, 1.x, stable, or nightly-YYYY-MM-DD, and add missing ones with pkgs/rustToolchainFor/update.sh <channel>";
 
   manifestUrl =
     channel:
@@ -44,29 +43,26 @@ let
     else
       { channel = lib.trim text; };
 in
-{
-  # The toolchain from `dir`'s rust-toolchain.toml or rust-toolchain file, else the latest stable.
-  rustToolchainFor =
-    dir:
-    let
-      file = lib.findFirst builtins.pathExists null [
-        (dir + "/rust-toolchain.toml")
-        (dir + "/rust-toolchain")
-      ];
-      toolchain = if file == null then { } else readToolchainFile file;
-      channel = resolve (toolchain.channel or "stable");
-    in
-    final.callPackage ./toolchain.nix { } {
-      manifest = builtins.fromTOML (
-        builtins.readFile (
-          builtins.fetchurl {
-            url = manifestUrl channel;
-            sha256 = manifests.${channel};
-          }
-        )
-      );
-      components = toolchain.components or [ ];
-      targets = toolchain.targets or [ ];
-      profile = toolchain.profile or "default";
-    };
+# The toolchain from `dir`'s rust-toolchain.toml or rust-toolchain file, else the latest stable.
+dir:
+let
+  file = lib.findFirst builtins.pathExists null [
+    (dir + "/rust-toolchain.toml")
+    (dir + "/rust-toolchain")
+  ];
+  toolchain = if file == null then { } else readToolchainFile file;
+  channel = resolve (toolchain.channel or "stable");
+in
+callPackage ./toolchain.nix { } {
+  manifest = builtins.fromTOML (
+    builtins.readFile (
+      builtins.fetchurl {
+        url = manifestUrl channel;
+        sha256 = manifests.${channel};
+      }
+    )
+  );
+  components = toolchain.components or [ ];
+  targets = toolchain.targets or [ ];
+  profile = toolchain.profile or "default";
 }

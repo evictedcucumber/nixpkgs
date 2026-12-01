@@ -91,9 +91,9 @@ devShells.x86_64-linux.default = pkgs.mkShell {
 };
 ```
 
-It supports stable versions (`1.85.0`, or `1.85` for the newest patch release), dated nightlies (`nightly-2026-11-19`), and the file's `components`, `targets`, and `profile`. Toolchains are built from the official Rust dist manifests pinned in `rust/manifests.json`. For a channel that isn't there, run `rust/update.sh <channel>` and commit the result. CI adds each new stable release and each day's nightly.
+It supports stable versions (`1.85.0`, or `1.85` for the newest patch release), dated nightlies (`nightly-2026-11-19`), and the file's `components`, `targets`, and `profile`. Toolchains are built from the official Rust dist manifests pinned in `pkgs/rustToolchainFor/manifests.json`. For a channel that isn't there, run `pkgs/rustToolchainFor/update.sh <channel>` and commit the result. CI adds each new stable release and each day's nightly.
 
-rust-overlay's `pkgs.rust-bin` is also included, in both `pkgs` and `pkgs.stable`, for example `pkgs.rust-bin.stable.latest.default.override { targets = [ "wasm32-unknown-unknown" ]; }`. CI updates rust-overlay daily with the other inputs.
+rust-overlay's `pkgs.rust-bin` is also included, in both `pkgs` and `pkgs.stable`, for example `pkgs.rust-bin.stable.latest.default.override { targets = [ "wasm32-unknown-unknown" ]; }`. CI pins the latest rust-overlay commit daily.
 
 ### Fall back to stable
 

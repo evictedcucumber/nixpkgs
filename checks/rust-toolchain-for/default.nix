@@ -5,7 +5,7 @@ let
   latestStable = lib.last (
     lib.sort (a: b: lib.versionOlder a b) (
       lib.filter (channel: builtins.match "1\\.[0-9]+\\.[0-9]+" channel != null) (
-        lib.attrNames (lib.importJSON ../../rust/manifests.json)
+        lib.attrNames (lib.importJSON ../../pkgs/rustToolchainFor/manifests.json)
       )
     )
   );

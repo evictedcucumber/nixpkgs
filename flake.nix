@@ -8,10 +8,6 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    rust-overlay = {
-      url = "github:oxalica/rust-overlay";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs =
@@ -20,7 +16,6 @@
       nixpkgs,
       nixpkgs-stable,
       home-manager,
-      rust-overlay,
     }:
     let
       inherit (nixpkgs) lib;
@@ -28,12 +23,8 @@
       pkgs = self.legacyPackages.${system};
     in
     {
-      overlays.default = lib.composeManyExtensions [
-        rust-overlay.overlays.default
-        (import ./rust/overlay.nix)
-        (import ./overlay.nix)
-      ];
-      overlays.stable = import ./overlay-stable.nix nixpkgs-stable rust-overlay.overlays.default;
+      overlays.default = import ./overlay.nix;
+      overlays.stable = import ./overlay-stable.nix nixpkgs-stable;
 
       nixosModules = {
         helium = ./modules/nixos/helium.nix;

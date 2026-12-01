@@ -14,6 +14,7 @@
 }:
 let
   host = "x86_64-unknown-linux-gnu";
+  version = lib.head (lib.splitString " " manifest.pkg.rust.version);
 
   resolve = name: manifest.renames.${name}.to or name;
   lookup = name: target: manifest.pkg.${resolve name}.target.${target} or null;
@@ -50,8 +51,7 @@ let
 in
 stdenv.mkDerivation {
   pname = "rust";
-  version = lib.head (lib.splitString " " manifest.pkg.rust.version);
-  inherit srcs;
+  inherit version srcs;
 
   dontUnpack = true;
   dontStrip = true;
@@ -69,6 +69,12 @@ stdenv.mkDerivation {
       bash "$dir/install.sh" --prefix="$out" --disable-ldconfig
       rm -r "$dir"
     done
+  ''
+  # Rust 1.90 made rust-lld the default linker on x86_64-unknown-linux-gnu.
+  + lib.optionalString (lib.versionAtLeast version "1.90") ''
+    mv $out/bin/rustc $out/bin/.rustc-wrapped
+    substitute ${./rustc-wrapper.sh} $out/bin/rustc --replace-fail @rustc@ $out/bin/.rustc-wrapped
+    chmod +x $out/bin/rustc
   '';
 
   passthru = {

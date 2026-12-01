@@ -1,4 +1,4 @@
-# Build and run a small crate with makeRustPlatform, using the toolchain (with components) from rust-toolchain-build.
+# Build, test, and run a small crate that links openssl with makeRustPlatform, using the toolchain (with components) from rust-toolchain-build.
 pkgs:
 let
   toolchain = pkgs.rustToolchainFor ../rust-toolchain-build;
@@ -28,9 +28,28 @@ in
         edition = "2021"
       ''} $out/Cargo.toml
       cp ${pkgs.writeText "Cargo.lock" lock} $out/Cargo.lock
-      echo 'fn main() { println!("Hello, world!"); }' > $out/src/main.rs
+      cp ${pkgs.writeText "lib.rs" ''
+        #[link(name = "ssl")]
+        extern "C" {
+            fn OPENSSL_init_ssl(opts: u64, settings: *const std::ffi::c_void) -> i32;
+        }
+
+        /// ```
+        /// assert!(hello::init_ssl());
+        /// ```
+        pub fn init_ssl() -> bool {
+            unsafe { OPENSSL_init_ssl(0, std::ptr::null()) == 1 }
+        }
+
+        #[test]
+        fn links_openssl() {
+            assert!(init_ssl());
+        }
+      ''} $out/src/lib.rs
+      echo 'fn main() { assert!(hello::init_ssl()); println!("Hello, world!"); }' > $out/src/main.rs
     '';
     cargoLock.lockFileContents = lock;
+    buildInputs = [ pkgs.openssl ];
     doInstallCheck = true;
     installCheckPhase = ''
       [ "$($out/bin/hello)" = "Hello, world!" ]

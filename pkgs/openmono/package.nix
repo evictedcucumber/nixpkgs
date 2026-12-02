@@ -9,15 +9,18 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "openmono";
   version = "1.001";
 
-  src = fetchzip {
-    url = "https://github.com/anomalyco/openmono/releases/download/v${finalAttrs.version}/OpenMono-${finalAttrs.version}.zip";
-    hash = "sha256-5L4m2udoI+ZI7tLI3MQmxqYR55BJtZJnUBElMD1RwhM=";
-  };
+  __structuredAttrs = true;
+  strictDeps = true;
 
   outputs = [
     "out"
     "webfont"
   ];
+
+  src = fetchzip {
+    url = "https://github.com/anomalyco/openmono/releases/download/v${finalAttrs.version}/OpenMono-${finalAttrs.version}.zip";
+    hash = "sha256-5L4m2udoI+ZI7tLI3MQmxqYR55BJtZJnUBElMD1RwhM=";
+  };
 
   nativeBuildInputs = [ installFonts ];
 

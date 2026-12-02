@@ -27,6 +27,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   meta = {
     description = "Monospace family for code and terminals";
     homepage = "https://openmono.com";
+    changelog = "https://github.com/anomalyco/openmono/releases/tag/v${finalAttrs.version}";
     license = lib.licenses.ofl;
     platforms = lib.platforms.all;
   };

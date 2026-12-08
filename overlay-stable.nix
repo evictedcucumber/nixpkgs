@@ -4,7 +4,6 @@ nixpkgs-stable: final: prev: {
     inherit (prev.stdenv.hostPlatform) system;
     overlays = [
       (final: prev: {
-        # Nightly toolchains are only offered on unstable.
         rust-bin =
           let
             rust-bin = final.callPackage ./pkgs/rust-bin/package.nix { };

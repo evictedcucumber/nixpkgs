@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pin source.json to the latest oxalica/rust-overlay commit and print its short rev if it changed.
-# Needs curl and jq.
+# Needs nix, curl, and jq.
 set -euo pipefail
 
 file="$(dirname "$(readlink -f "$0")")/source.json"

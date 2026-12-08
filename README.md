@@ -10,7 +10,7 @@ Only `x86_64-linux` is supported.
 | --- | --- |
 | `legacyPackages.x86_64-linux` | All of nixpkgs, with this repo's packages and overrides applied |
 | `overlays.default` | The same additions and overrides, as an overlay for your own nixpkgs. Includes [rust-overlay](https://github.com/oxalica/rust-overlay)'s `pkgs.rust-bin` and `pkgs.rustToolchainFor` |
-| `overlays.stable` | Adds `pkgs.stable`: `nixos-26.05` with `pkgs.stable.rust-bin`, for when unstable breaks. Already applied in `legacyPackages` |
+| `overlays.stable` | Adds `pkgs.stable` (`nixos-26.05`), for when unstable breaks. Already applied in `legacyPackages` |
 | `packages.x86_64-linux` | Only the packages this repo adds or overrides |
 | `nixosModules.helium` | System-wide Helium policies and force-installed extensions |
 | `homeModules.helium` | Installs Helium for a user, with launch flags, native messaging hosts, and dictionaries |
@@ -91,13 +91,13 @@ devShells.x86_64-linux.default = pkgs.mkShell {
 };
 ```
 
-It supports stable versions (`1.85.0`, or `1.85` for the newest patch release), dated nightlies (`nightly-2026-11-19`), and the file's `components`, `targets`, and `profile`. Toolchains are built from the official Rust dist manifests pinned in `pkgs/rustToolchainFor/manifests.json`. For a channel that isn't there, run `pkgs/rustToolchainFor/update.sh <channel>` and commit the result. CI adds each new stable release and each day's nightly.
+It supports stable versions (`1.85.0`, or `1.85` for the newest patch release), dated nightlies (`nightly-2026-11-19`), and the file's `components`, `targets`, and `profile`. Only channels pinned in `pkgs/rustToolchainFor/manifests.json` are available; to add one, run `pkgs/rustToolchainFor/update.sh <channel>` and commit the result. CI adds each new stable release and each day's nightly.
 
 rust-overlay's `pkgs.rust-bin` is also included, in both `pkgs` and `pkgs.stable` (which has no nightly toolchains), for example `pkgs.rust-bin.stable.latest.default.override { targets = [ "wasm32-unknown-unknown" ]; }`. CI pins the latest rust-overlay commit daily.
 
 ### Fall back to stable
 
-When a package is broken on unstable, take it from `pkgs.stable` instead, for example `pkgs.stable.hello`. It is stable nixpkgs with rust-overlay's `rust-bin` (without nightlies), but without this repo's packages or overrides. Add `my-nixpkgs.overlays.stable` next to `overlays.default` to get it. It inherits `allowUnfree`, `allowUnfreePredicate`, `permittedInsecurePackages`, and `allowInsecurePredicate` from your config.
+When a package is broken on unstable, take it from `pkgs.stable` instead, for example `pkgs.stable.hello`. It is stable nixpkgs with rust-overlay's `rust-bin`, but without this repo's packages or overrides. Add `my-nixpkgs.overlays.stable` next to `overlays.default` to get it. It inherits `allowUnfree`, `allowUnfreePredicate`, `permittedInsecurePackages`, and `allowInsecurePredicate` from your config.
 
 If you need stable nixpkgs elsewhere, take it from this repo too, so a second copy isn't fetched:
 
@@ -119,9 +119,9 @@ nix shell github:evictedcucumber/nixpkgs#<package>
 
 ### Helium modules
 
-Import these where you need them. They don't need the overlay: each builds Helium from this repo's own package. The two modules split the work, so each setting lives in one place:
+Import these where you need them. Neither needs the overlay.
 
-- `nixosModules.helium` writes policies to `/etc/chromium/policies/managed/helium.json`. Chromium reads that directory too. It doesn't install the browser.
+- `nixosModules.helium` sets system-wide policies and force-installed extensions. It doesn't install the browser.
 - `homeModules.helium` installs the browser for your user, with its flags and per-user files.
 
 ```nix
@@ -153,8 +153,6 @@ Import these where you need them. They don't need the overlay: each builds Heliu
   };
 }
 ```
-
-Helium uses native Wayland on its own when `XDG_SESSION_TYPE=wayland`, as on Hyprland. Force-installed extensions download through Helium's services, so they only install after you enable those services during onboarding.
 
 ### Get the latest updates
 

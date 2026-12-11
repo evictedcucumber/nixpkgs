@@ -15,10 +15,13 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
 
       - name: Configure git
@@ -26,38 +29,73 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Update flake inputs
-        run: |
-          nix flake update
-          git diff --quiet -- flake.lock || git commit -m "chore(flake): update inputs" -- flake.lock
-
-      - name: Update packages
+      - name: Update
         run: |
           shopt -s nullglob
+          failed=$RUNNER_TEMP/failed
+          : >"$failed"
+
+          # Drop the last commit if the flake no longer checks with it.
+          check_commit() {
+            nix flake check -L || {
+              echo "::warning::Dropping $1: nix flake check failed"
+              git reset --hard HEAD~1
+              echo "$1" >>"$failed"
+            }
+          }
+
+          if nix flake update; then
+            if ! git diff --quiet -- flake.lock; then
+              git commit -m "chore(flake): update inputs" -- flake.lock
+              check_commit flake.lock
+            fi
+          else
+            echo "::warning::Failed to update flake inputs"
+            git checkout -- flake.lock
+            echo flake.lock >>"$failed"
+          fi
+
           # nix-update fails on flakes with Nix 2.35: https://github.com/Mic92/nix-update/issues/687
           nix_update=$(nix build --impure --no-link --print-out-paths --expr '
             let pkgs = (builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.x86_64-linux;
-            in pkgs.nix-update.override { nix = pkgs.nixVersions.nix_2_34; }')/bin/nix-update
+            in pkgs.nix-update.override { nix = pkgs.nixVersions.nix_2_34 or pkgs.nix; }')/bin/nix-update
           for dir in pkgs/*/; do
             pkg=$(basename "$dir")
+            version=
+            update_failed=false
             # A package with its own update.sh prints what it added; the rest go through nix-update.
+            # git is taken from the runner.
             if [ -x "$dir/update.sh" ]; then
-              updated=$(nix shell --inputs-from . nixpkgs#curl nixpkgs#jq -c "$dir/update.sh") &&
-                version=${updated//$'\n'/, }
+              updated=$(nix shell --inputs-from . nixpkgs#curl nixpkgs#jq -c "$dir/update.sh") || update_failed=true
+              version=${updated//$'\n'/, }
+            elif "$nix_update" --flake "$pkg" && version=$(nix eval --raw ".#$pkg.version"); then
+              :
             else
-              "$nix_update" --flake "$pkg" && version=$(nix eval --raw ".#$pkg.version")
-            fi || {
-              echo "::warning::Failed to update $pkg"
+              update_failed=true
               git checkout -- "$dir"
-              continue
-            }
+            fi
+            if $update_failed; then
+              echo "::warning::Failed to update $pkg"
+              echo "$pkg" >>"$failed"
+              git clean -fdq -- "$dir"
+            fi
+            # update.sh writes each entry atomically, so keep what it finished before failing.
             if ! git diff --quiet -- "$dir"; then
               git commit -m "chore($pkg): update to $version" -- "$dir"
+              check_commit "$pkg"
             fi
           done
 
-      - name: Check
-        run: nix flake check -L
-
       - name: Push
-        run: git push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          auth=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
+          git "${auth[@]}" pull --rebase
+          if [ "$(git rev-list --count '@{u}..HEAD')" -gt 0 ]; then
+            git "${auth[@]}" push
+          fi
+          if [ -s "$RUNNER_TEMP/failed" ]; then
+            echo "::error::Failed: $(sort -u "$RUNNER_TEMP/failed" | paste -sd, - | sed 's/,/, /g')"
+            exit 1
+          fi

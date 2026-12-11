@@ -18,13 +18,32 @@ let
     lib.concatMap
       (rust-bin: [
         rust-bin.stable.latest.default
-        (rust-bin.fromRustupToolchainFile ./rust-toolchain.toml)
+        (rust-bin.fromRustupToolchainFile ../rust-toolchain-for/pinned/rust-toolchain.toml)
       ])
       [
         pkgs.rust-bin
         pkgs.stable.rust-bin
       ];
+  stable = pkgs.stable.rust-bin;
 in
+assert lib.all (name: !(stable ? ${name})) [
+  "nightly"
+  "selectLatestNightlyWith"
+  "fromRustcRev"
+  "_internal"
+  "override"
+  "overrideDerivation"
+];
+assert
+  !(builtins.tryEval (stable.fromRustupToolchain { channel = "nightly-2025-01-04"; }).version)
+  .success;
+assert
+  !(builtins.tryEval (stable.fromRustupToolchainFile (
+    pkgs.writeText "rust-toolchain.toml" ''
+      [toolchain]
+      channel = "nightly-2025-01-04"
+    ''
+  )).version).success;
 pkgs.writeText "rust-bin-override" (
   builtins.unsafeDiscardStringContext (
     lib.concatMapStrings (toolchain: "${(overridden toolchain).drvPath}\n") toolchains

@@ -1,9 +1,9 @@
 # Stable nixpkgs as `pkgs.stable`, with rust-overlay's `rust-bin` (no nightlies) but without this repo's packages or overrides.
-nixpkgs-stable: final: prev: {
+nixpkgs-stable: _: prev: {
   stable = import nixpkgs-stable {
     inherit (prev.stdenv.hostPlatform) system;
     overlays = [
-      (final: prev: {
+      (final: _: {
         rust-bin =
           let
             rust-bin = final.callPackage ./pkgs/rust-bin/package.nix { };
@@ -17,14 +17,7 @@ nixpkgs-stable: final: prev: {
               else
                 toolchain;
           in
-          removeAttrs rust-bin [
-            "nightly"
-            "selectLatestNightlyWith"
-            "fromRustcRev"
-            "_internal"
-            "override"
-            "overrideDerivation"
-          ]
+          final.lib.getAttrs [ "stable" "beta" "distRoot" ] rust-bin
           // {
             fromRustupToolchain = noNightly rust-bin.fromRustupToolchain;
             fromRustupToolchainFile = noNightly rust-bin.fromRustupToolchainFile;

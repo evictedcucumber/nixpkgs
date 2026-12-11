@@ -4,13 +4,20 @@ My own custom nixpkgs: packages nixpkgs lacks, and overrides of ones it has. It 
 
 Only `x86_64-linux` is supported.
 
+## Features
+
+- Helium browser, with NixOS and home-manager modules
+- OpenMono and OpenMono Nerd fonts
+- `pkgs.rustToolchainFor`: a Rust toolchain from your project's `rust-toolchain` file
+- rust-overlay's `pkgs.rust-bin`
+
 ## Outputs
 
 | Output | What it is |
 | --- | --- |
 | `legacyPackages.x86_64-linux` | All of nixpkgs, with this repo's packages and overrides applied |
 | `overlays.default` | The same additions and overrides, as an overlay for your own nixpkgs. Includes [rust-overlay](https://github.com/oxalica/rust-overlay)'s `pkgs.rust-bin` and `pkgs.rustToolchainFor` |
-| `overlays.stable` | Adds `pkgs.stable` (`nixos-26.05`), for when unstable breaks. Already applied in `legacyPackages` |
+| `overlays.stable` | Adds `pkgs.stable` (the current NixOS release), for when unstable breaks. Already applied in `legacyPackages` |
 | `packages.x86_64-linux` | Only the packages this repo adds or overrides |
 | `nixosModules.helium` | System-wide Helium policies and force-installed extensions |
 | `homeModules.helium` | Installs Helium for a user, with launch flags, native messaging hosts, and dictionaries |
@@ -27,24 +34,7 @@ inputs = {
 };
 ```
 
-Other inputs can keep `inputs.nixpkgs.follows = "nixpkgs"`, and `"${nixpkgs}/nixos/..."` paths work as usual.
-
-To pick your own versions instead, make this repo follow your inputs:
-
-```nix
-inputs = {
-  nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-  home-manager = {
-    url = "github:nix-community/home-manager";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
-  my-nixpkgs = {
-    url = "github:evictedcucumber/nixpkgs";
-    inputs.nixpkgs.follows = "nixpkgs";
-    inputs.home-manager.follows = "home-manager";
-  };
-};
-```
+To pick your own versions instead, make this repo's `nixpkgs` and `home-manager` inputs follow yours with `my-nixpkgs.inputs.nixpkgs.follows` and `my-nixpkgs.inputs.home-manager.follows`.
 
 Either way, add the overlay for `pkgs.<package>`, and import the [Helium modules](#helium-modules) for `programs.helium`.
 
@@ -91,7 +81,7 @@ devShells.x86_64-linux.default = pkgs.mkShell {
 };
 ```
 
-It supports stable versions (`1.85.0`, or `1.85` for the newest patch release), dated nightlies (`nightly-2026-11-19`), and the file's `components`, `targets`, and `profile`. Only channels pinned in `pkgs/rustToolchainFor/manifests.json` are available; to add one, run `pkgs/rustToolchainFor/update.sh <channel>` and commit the result. CI adds each new stable release and each day's nightly.
+It supports `stable`, stable versions (`1.85.0`, or `1.85` for the newest patch release), dated nightlies (`nightly-2026-11-19`), and the file's `components`, `targets`, and `profile`. If both `rust-toolchain` and `rust-toolchain.toml` exist, `rust-toolchain` wins. Only channels pinned in `pkgs/rustToolchainFor/manifests.json` are available; CI adds new stable releases and nightlies daily. To request another channel, open an issue or PR.
 
 rust-overlay's `pkgs.rust-bin` is also included, in both `pkgs` and `pkgs.stable` (which has no nightly toolchains), for example `pkgs.rust-bin.stable.latest.default.override { targets = [ "wasm32-unknown-unknown" ]; }`. CI pins the latest rust-overlay commit daily.
 

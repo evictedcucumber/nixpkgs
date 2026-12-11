@@ -54,39 +54,42 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = cfg.package != null || cfg.commandLineArgs == [ ];
-        message = "programs.helium.commandLineArgs needs programs.helium.package to be set.";
-      }
-    ];
+  config = lib.mkMerge [
+    {
+      programs.helium.finalPackage =
+        if cfg.package == null || cfg.commandLineArgs == [ ] then
+          cfg.package
+        else
+          cfg.package.override { commandLineArgs = lib.escapeShellArgs cfg.commandLineArgs; };
+    }
+    (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion = cfg.package != null || cfg.commandLineArgs == [ ];
+          message = "programs.helium.commandLineArgs needs programs.helium.package to be set.";
+        }
+      ];
 
-    programs.helium.finalPackage =
-      if cfg.package == null || cfg.commandLineArgs == [ ] then
-        cfg.package
-      else
-        cfg.package.override { commandLineArgs = lib.concatStringsSep " " cfg.commandLineArgs; };
+      home.packages = lib.mkIf (cfg.finalPackage != null) [ cfg.finalPackage ];
 
-    home.packages = lib.mkIf (cfg.finalPackage != null) [ cfg.finalPackage ];
-
-    home.file =
-      lib.listToAttrs (
-        map (pkg: {
-          name = "${configDir}/Dictionaries/${pkg.passthru.dictFileName}";
-          value.source = pkg;
-        }) cfg.dictionaries
-      )
-      // {
-        "${configDir}/NativeMessagingHosts" = lib.mkIf (cfg.nativeMessagingHosts != [ ]) {
-          source = "${
-            pkgs.symlinkJoin {
-              name = "helium-native-messaging-hosts";
-              paths = cfg.nativeMessagingHosts;
-            }
-          }/etc/chromium/native-messaging-hosts";
-          recursive = true;
+      home.file =
+        lib.listToAttrs (
+          map (pkg: {
+            name = "${configDir}/Dictionaries/${pkg.passthru.dictFileName}";
+            value.source = pkg;
+          }) cfg.dictionaries
+        )
+        // {
+          "${configDir}/NativeMessagingHosts" = lib.mkIf (cfg.nativeMessagingHosts != [ ]) {
+            source = "${
+              pkgs.symlinkJoin {
+                name = "helium-native-messaging-hosts";
+                paths = cfg.nativeMessagingHosts;
+              }
+            }/etc/chromium/native-messaging-hosts";
+            recursive = true;
+          };
         };
-      };
-  };
+    })
+  ];
 }

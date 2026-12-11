@@ -16,6 +16,6 @@ for arg in "$@"; do
 done
 
 if [[ $target == x86_64-unknown-linux-gnu ]]; then
-  set -- -Clinker-features=-lld "$@"
+  set -- @flag@ "$@"
 fi
 exec "@rustc@" "$@"

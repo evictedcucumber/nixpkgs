@@ -16,6 +16,16 @@ let
   host = "x86_64-unknown-linux-gnu";
   version = lib.head (lib.splitString " " manifest.pkg.rust.version);
 
+  # rust-lld became the default linker on x86_64-unknown-linux-gnu in 1.90 stable and 1.80 nightly,
+  # and nightlies take the unstable -Z form until the feature is stabilized.
+  linkerFeaturesFlag =
+    if lib.versionAtLeast version "1.90" then
+      "-Clinker-features=-lld"
+    else if lib.hasInfix "nightly" manifest.pkg.rust.version && lib.versionAtLeast version "1.80" then
+      "-Zlinker-features=-lld"
+    else
+      null;
+
   resolve = name: manifest.renames.${name}.to or name;
   lookup = name: target: manifest.pkg.${resolve name}.target.${target} or null;
   hostLookup = name: if lookup name host != null then lookup name host else lookup name "*";
@@ -63,6 +73,7 @@ stdenv.mkDerivation {
   ];
 
   installPhase = ''
+    runHook preInstall
     for src in $srcs; do
       dir=$(mktemp -d)
       tar -xf "$src" -C "$dir" --strip-components=1
@@ -70,11 +81,15 @@ stdenv.mkDerivation {
       rm -r "$dir"
     done
   ''
-  # Rust 1.90 made rust-lld the default linker on x86_64-unknown-linux-gnu.
-  + lib.optionalString (lib.versionAtLeast version "1.90") ''
+  + lib.optionalString (linkerFeaturesFlag != null) ''
     mv $out/bin/rustc $out/bin/.rustc-wrapped
-    substitute ${./rustc-wrapper.sh} $out/bin/rustc --replace-fail @rustc@ $out/bin/.rustc-wrapped
+    substitute ${./rustc-wrapper.sh} $out/bin/rustc \
+      --replace-fail @rustc@ $out/bin/.rustc-wrapped \
+      --replace-fail @flag@ ${linkerFeaturesFlag}
     chmod +x $out/bin/rustc
+  ''
+  + ''
+    runHook postInstall
   '';
 
   passthru = {
@@ -83,6 +98,7 @@ stdenv.mkDerivation {
   };
 
   meta = {
+    sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
     description = "Rust toolchain from the official dist manifest";
     homepage = "https://www.rust-lang.org";
     license = [

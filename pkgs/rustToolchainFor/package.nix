@@ -43,12 +43,12 @@ let
     else
       { channel = lib.trim text; };
 in
-# The toolchain from `dir`'s rust-toolchain.toml or rust-toolchain file, else the latest stable.
+# The toolchain from `dir`'s rust-toolchain or rust-toolchain.toml file, else the latest stable.
 dir:
 let
   file = lib.findFirst builtins.pathExists null [
-    (dir + "/rust-toolchain.toml")
     (dir + "/rust-toolchain")
+    (dir + "/rust-toolchain.toml")
   ];
   toolchain = if file == null then { } else readToolchainFile file;
   channel = resolve (toolchain.channel or "stable");

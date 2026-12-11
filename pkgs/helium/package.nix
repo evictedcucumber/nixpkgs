@@ -108,12 +108,14 @@ stdenv.mkDerivation (finalAttrs: {
         ]
       } \
       --prefix PATH : ${lib.makeBinPath [ xdg-utils ]} \
+      --set CHROME_WRAPPER $out/bin/helium \
       --add-flags ${lib.escapeShellArg commandLineArgs}
   '';
 
   meta = {
     description = "Private, fast, and honest web browser based on Chromium";
     homepage = "https://helium.computer";
+    changelog = "https://github.com/imputnet/helium-linux/releases/tag/${finalAttrs.version}";
     license = lib.licenses.gpl3Only;
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
     platforms = [ "x86_64-linux" ];

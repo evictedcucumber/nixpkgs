@@ -7,7 +7,7 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "openmono-nerd";
-  version = "1.001";
+  version = "1.002";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -19,7 +19,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   src = fetchzip {
     url = "https://github.com/anomalyco/openmono/releases/download/v${finalAttrs.version}/OpenMonoNerd-${finalAttrs.version}.zip";
-    hash = "sha256-amkYYg7UxD2c70KpXrFATAtILtQ1RGYH+9dMOd/3x9w=";
+    hash = "sha256-5XKNdtEeVDp7WaiW2OK2cNtpyLNQMzERfohdB0RrL+k=";
   };
 
   nativeBuildInputs = [ installFonts ];

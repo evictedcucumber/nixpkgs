@@ -1,5 +1,7 @@
-# hledger-fmt, plus one change: inline comments on `account` directives are
-# aligned to a single column across the whole file instead of per block.
+# hledger-fmt, plus two changes: inline comments on `account` directives are
+# aligned to a single column across the whole file instead of per block, and
+# runs of spaces inside a posting's amount are collapsed first, since upstream
+# misreads them (`acct  ZAR  2.28` becomes `acctZAR  2.28`).
 # Accepts only --fix, --no-diff, --exit-zero-on-changes, -h, -V and paths (or -
 # for stdin); rejects other options. $HLEDGER_FMT is the real binary.
 
@@ -40,6 +42,19 @@ for p in "${paths[@]:-.}"; do
   fi
 done
 
+collapse_amount_gaps() {
+  awk '
+    /^comment[ \t]*$/ { in_comment = 1 }
+    /^end comment[ \t]*$/ { in_comment = 0 }
+    !in_comment && match($0, /^([ \t]+[^ \t;]([^ \t]| [^ \t])*)(  +|\t[ \t]*)([^;]*[^; \t])(.*)$/, m) {
+      amount = m[4]
+      gsub(/[ \t][ \t]+|\t/, " ", amount)
+      print m[1] m[3] amount m[5]
+      next
+    }
+    { print }'
+}
+
 align_account_comments() {
   awk '
     function parse(line, m) {
@@ -68,7 +83,9 @@ for f in "${files[@]}"; do
     cat >"$src"
   fi
   if [[ -s $src ]]; then
-    "$HLEDGER_FMT" --no-diff --exit-zero-on-changes - <"$src" | align_account_comments >"$tmp/out"
+    collapse_amount_gaps <"$src" |
+      "$HLEDGER_FMT" --no-diff --exit-zero-on-changes - |
+      align_account_comments >"$tmp/out"
   else
     : >"$tmp/out"
   fi

@@ -66,5 +66,20 @@
         };
 
       formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt-tree;
+
+      devShells.${system}.default = pkgs.mkShell {
+        packages = [
+          self.formatter.${system}
+          pkgs.curl
+          pkgs.git
+          pkgs.jq
+          pkgs.just
+          pkgs.lefthook
+          # nix-update fails on flakes with Nix 2.35: https://github.com/Mic92/nix-update/issues/687
+          (pkgs.nix-update.override { nix = pkgs.nixVersions.nix_2_34 or pkgs.nix; })
+          pkgs.shellcheck
+        ];
+        shellHook = "lefthook install >/dev/null";
+      };
     };
 }

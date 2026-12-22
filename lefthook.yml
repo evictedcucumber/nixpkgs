@@ -1,0 +1,15 @@
+pre-commit:
+  parallel: true
+  jobs:
+    - name: format
+      glob: "*.nix"
+      run: treefmt {staged_files}
+      stage_fixed: true
+    - name: shellcheck
+      glob: "*.sh"
+      run: shellcheck --shell=bash {staged_files}
+
+pre-push:
+  jobs:
+    - name: check
+      run: just check

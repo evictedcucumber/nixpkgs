@@ -13,7 +13,6 @@ sri_re='^sha256-'
 
 fetch() { curl -fsSL --proto '=https' --max-time 60 --retry 3 "$@"; }
 
-# Exit unless $1 is exactly one non-empty line; $2 names it in the error.
 require_single() {
   if [[ -z $1 || $1 == *$'\n'* ]]; then
     echo "error: expected one $2, got: '$1'" >&2
@@ -22,7 +21,7 @@ require_single() {
 }
 
 channels=("$@")
-if [ ${#channels[@]} -eq 0 ]; then
+if [[ ${#channels[@]} -eq 0 ]]; then
   version=$(fetch "$dist/channel-rust-stable.toml" |
     awk '/^\[pkg\.rust\]$/ { found = 1; next } found && /^version/ { gsub(/"/, "", $3); print $3; found = 0 }')
   require_single "$version" "stable version"
@@ -31,7 +30,7 @@ if [ ${#channels[@]} -eq 0 ]; then
   channels=("$version" "nightly-$date")
 fi
 
-[ -f "$file" ] || echo '{}' >"$file"
+[[ -f $file ]] || echo '{}' >"$file"
 tmp=$(mktemp "$file.XXXXXX")
 trap 'rm -f -- "$tmp"' EXIT
 

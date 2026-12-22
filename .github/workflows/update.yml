@@ -30,12 +30,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Update
+        shell: bash
         run: |
           shopt -s nullglob
           failed=$RUNNER_TEMP/failed
           : >"$failed"
 
-          # Drop the last commit if the flake no longer checks with it.
           check_commit() {
             nix flake check -L || {
               echo "::warning::Dropping $1: nix flake check failed"
@@ -89,11 +89,13 @@ jobs:
       - name: Push
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          auth=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
-          git "${auth[@]}" pull --rebase
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0
+          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git pull --rebase
           if [ "$(git rev-list --count '@{u}..HEAD')" -gt 0 ]; then
-            git "${auth[@]}" push
+            git push
           fi
           if [ -s "$RUNNER_TEMP/failed" ]; then
             echo "::error::Failed: $(sort -u "$RUNNER_TEMP/failed" | paste -sd, - | sed 's/,/, /g')"

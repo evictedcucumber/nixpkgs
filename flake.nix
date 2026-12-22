@@ -63,6 +63,7 @@
           rust-toolchain-build = import ./checks/rust-toolchain-build pkgs;
           rust-toolchain-make-rust-platform = import ./checks/rust-toolchain-make-rust-platform pkgs;
           rust-bin-override = import ./checks/rust-bin-override pkgs;
+          hledger-fmt-override = import ./checks/hledger-fmt pkgs;
         };
 
       formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt-tree;

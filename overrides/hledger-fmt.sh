@@ -2,8 +2,7 @@
 # aligned to a single column across the whole file instead of per block, and
 # runs of spaces inside a posting's amount are collapsed first, since upstream
 # misreads them (`acct  ZAR  2.28` becomes `acctZAR  2.28`).
-# Accepts only --fix, --no-diff, --exit-zero-on-changes, -h, -V and paths (or -
-# for stdin); rejects other options. $HLEDGER_FMT is the real binary.
+# $HLEDGER_FMT is the real binary.
 
 fix=0
 show_diff=1
@@ -73,7 +72,8 @@ align_account_comments() {
 }
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+new=
+trap 'rm -rf -- "$tmp" ${new:+"$new"}' EXIT
 
 changed=0
 for f in "${files[@]}"; do

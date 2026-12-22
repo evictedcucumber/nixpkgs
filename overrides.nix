@@ -1,4 +1,3 @@
-# Overrides of packages that already exist in nixpkgs.
 final: prev: {
   hledger-fmt = final.writeShellApplication {
     name = "hledger-fmt";

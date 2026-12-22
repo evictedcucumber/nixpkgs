@@ -19,7 +19,7 @@ Only `x86_64-linux` is supported.
 | `overlays.default` | The same additions and overrides, as an overlay for your own nixpkgs. Includes [rust-overlay](https://github.com/oxalica/rust-overlay)'s `pkgs.rust-bin` and `pkgs.rustToolchainFor` |
 | `overlays.stable` | Adds `pkgs.stable` (the current NixOS release), for when unstable breaks. Already applied in `legacyPackages` |
 | `packages.x86_64-linux` | Only the packages this repo adds or overrides |
-| `nixosModules.helium` | System-wide Helium policies and force-installed extensions |
+| `nixosModules.helium` | System-wide Helium policies and force-installed extensions. Doesn't install the browser |
 | `homeModules.helium` | Installs Helium for a user, with launch flags, native messaging hosts, and dictionaries |
 
 ## Usage
@@ -81,9 +81,9 @@ devShells.x86_64-linux.default = pkgs.mkShell {
 };
 ```
 
-It supports `stable`, stable versions (`1.85.0`, or `1.85` for the newest patch release), dated nightlies (`nightly-2026-11-19`), and the file's `components`, `targets`, and `profile`. If both `rust-toolchain` and `rust-toolchain.toml` exist, `rust-toolchain` wins. Only channels pinned in `pkgs/rustToolchainFor/manifests.json` are available; CI adds new stable releases and nightlies daily. To request another channel, open an issue or PR.
+It supports `stable`, stable versions (`1.85.0`, or `1.85` for the newest patch release), dated nightlies (`nightly-2026-11-19`), and the file's `components`, `targets`, and `profile`. If both `rust-toolchain` and `rust-toolchain.toml` exist, `rust-toolchain` wins. Only the channels this repo has pinned are available. To request another, open an issue or PR.
 
-rust-overlay's `pkgs.rust-bin` is also included, in both `pkgs` and `pkgs.stable` (which has no nightly toolchains), for example `pkgs.rust-bin.stable.latest.default.override { targets = [ "wasm32-unknown-unknown" ]; }`. CI pins the latest rust-overlay commit daily.
+rust-overlay's `pkgs.rust-bin` is also included, in both `pkgs` and `pkgs.stable` (which has no nightly toolchains), for example `pkgs.rust-bin.stable.latest.default.override { targets = [ "wasm32-unknown-unknown" ]; }`.
 
 ### Fall back to stable
 
@@ -110,9 +110,6 @@ nix shell github:evictedcucumber/nixpkgs#<package>
 ### Helium modules
 
 Import these where you need them. Neither needs the overlay.
-
-- `nixosModules.helium` sets system-wide policies and force-installed extensions. It doesn't install the browser.
-- `homeModules.helium` installs the browser for your user, with its flags and per-user files.
 
 ```nix
 # NixOS configuration
@@ -156,4 +153,4 @@ If you pin your own, update them too with `nix flake update my-nixpkgs nixpkgs h
 
 ## Contributing
 
-See [AGENTS.md](AGENTS.md) for the layout and how to add or override packages.
+Run `nix develop -c just --list` for the build, check, and format commands. See [AGENTS.md](AGENTS.md) for the layout and how to add or override packages.

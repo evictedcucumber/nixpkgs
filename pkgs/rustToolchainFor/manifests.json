@@ -1,6 +1,7 @@
 {
   "1.100.0": "sha256-MFHoWVcPZKjFrLnQnodCXbUsfZcofGfo9tV9fTTvklg=",
   "1.100.1": "sha256-W3A3rtdDaQW5yOvFr5JVTfngRUCKKUqPCPIW/3aH0nM=",
+  "1.101.0": "sha256-t1CsQqHaN+T3yycrJ5JtzP14MqXFAuxXBqS7nG4fRB8=",
   "1.33.0": "sha256-CzEKnrTx8LAVk1fLRtLPQFYH1RoU11owRkBdfhhINjI=",
   "1.34.0": "sha256-dyBPv0giYXfyJ2TvfhpwDhbaxrBfBJNfdMmsogQ1n9g=",
   "1.34.1": "sha256-OLh/Md3s3pdHd36++95c4WnYO/Tvx5WhvCKjl5+eJ5I=",
@@ -126,5 +127,6 @@
   "nightly-2026-12-21": "sha256-XhM/cUv5Xez05H1tBATPIfljIeDOKbJcMcACwnUosJo=",
   "nightly-2026-12-22": "sha256-kb7w/KEVr2fIR6iHTCTpQ6ywkg8q8Rs2/OxMdqZnilI=",
   "nightly-2026-12-23": "sha256-gsXw43MP48PpCK2/ke4W5Nex2T9d5u2sBgw7HTfH/0A=",
-  "nightly-2026-12-24": "sha256-AHpjZt3Q4OKkD0K1M0sjqggxJKolBFHKCHu8iv/trnw="
+  "nightly-2026-12-24": "sha256-AHpjZt3Q4OKkD0K1M0sjqggxJKolBFHKCHu8iv/trnw=",
+  "nightly-2026-12-25": "sha256-vEtRs3CtAnDRTOzX4LabwjI8y1lYSXo2FUD0Yr2Ifrs="
 }

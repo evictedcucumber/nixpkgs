@@ -24,7 +24,7 @@ Only `x86_64-linux` is supported.
 
 ## Usage
 
-Take nixpkgs and home-manager from this repo, so you get the versions CI checked the packages and modules against and update them all with one input:
+Take nixpkgs and home-manager from this repo, so you get the versions CI built the packages and modules with and update them all with one input:
 
 ```nix
 inputs = {
@@ -153,4 +153,4 @@ If you pin your own, update them too with `nix flake update my-nixpkgs nixpkgs h
 
 ## Contributing
 
-Run `nix develop -c just --list` for the build, check, and format commands. See [AGENTS.md](AGENTS.md) for the layout and how to add or override packages.
+Run `nix develop -c just --list` for the build and format commands. See [AGENTS.md](AGENTS.md) for the layout and how to add or override packages.

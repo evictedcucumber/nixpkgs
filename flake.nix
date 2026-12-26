@@ -59,13 +59,7 @@
             ;
         }
         // {
-          rust-toolchain-for = import ./checks/rust-toolchain-for pkgs;
-          rust-toolchain-build = import ./checks/rust-toolchain-build pkgs;
-          rust-toolchain-make-rust-platform = import ./checks/rust-toolchain-make-rust-platform pkgs;
-          rust-bin-override = import ./checks/rust-bin-override pkgs;
-          rustc-wrapper = import ./checks/rustc-wrapper pkgs;
-          update-scripts = import ./checks/update-scripts pkgs;
-          hledger-fmt-override = import ./checks/hledger-fmt pkgs;
+          rust-toolchain = pkgs.rustToolchainFor ./.;
         };
 
       formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt-tree;

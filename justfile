@@ -17,7 +17,7 @@ eval:
 build name:
     nix build ".#$1" --no-link -L
 
-# Build and test everything
+# Build everything
 check:
     nix flake check -L
 

@@ -1,113 +1,190 @@
-# hledger-fmt, plus two changes: inline comments on `account` directives are
-# aligned to a single column across the whole file instead of per block, and
-# runs of spaces inside a posting's amount are collapsed first, since upstream
-# misreads them (`acct  ZAR  2.28` becomes `acctZAR  2.28`).
-# $HLEDGER_FMT is the real binary.
+# Wraps hledger-fmt ($HLEDGER_FMT) to change three things:
+# - Inline comments on `account` directives align across the whole file, not per block.
+# - Runs of spaces in a posting's amount are collapsed first, since upstream
+#   misreads them (`acct  ZAR  2.28` becomes `acctZAR  2.28`).
+# - Output that differs from the journal in more than whitespace is refused, since
+#   upstream drops some text (`acct  5` becomes `acct`).
+
+usage() {
+  cat <<'EOF'
+Format hledger journals. Prints a diff unless told otherwise.
+
+Usage: hledger-fmt [OPTIONS] [--] [PATH]...
+
+PATH is a journal, a directory to search for .journal, .hledger and .j files,
+or - for stdin. Defaults to the current directory. Symlinks inside a directory
+are skipped.
+
+Options:
+  --fix                   Rewrite the files in place, naming each one on stderr
+                          (stdin is printed formatted)
+  --no-diff               Print the formatted journals instead of a diff
+  --exit-zero-on-changes  Exit 0 even if a journal needed formatting
+  -h, --help              Print this help
+  -V, --version           Print the version
+
+Exit status: 0 already formatted, 1 a journal could not be formatted (it is left
+as it was), 2 a journal needed formatting, 64 bad option, 66 no such file.
+EOF
+}
 
 fix=0
 show_diff=1
 exit_zero=0
 paths=()
-for arg in "$@"; do
-  case $arg in
+while (($#)); do
+  case $1 in
     --fix) fix=1 ;;
     --no-diff) show_diff=0 ;;
     --exit-zero-on-changes) exit_zero=1 ;;
-    -h | --help | -V | --version) exec "$HLEDGER_FMT" "$arg" ;;
-    -) paths+=("$arg") ;;
-    -*)
-      echo "hledger-fmt: unsupported option: $arg" >&2
+    -h | --help)
+      usage
+      exit
+      ;;
+    -V | --version) exec "$HLEDGER_FMT" --version ;;
+    --)
+      shift
+      paths+=("$@")
+      break
+      ;;
+    -?*)
+      echo "hledger-fmt: unsupported option: $1" >&2
       exit 64
       ;;
-    *) paths+=("$arg") ;;
+    *) paths+=("$1") ;;
   esac
+  shift
 done
-
-journals() {
-  find "$1" \( -name .git -o -name .direnv \) -prune -o -type f \
-    \( -name '*.journal' -o -name '*.hledger' -o -name '*.j' \) -print | sort
-}
-
-files=()
-for p in "${paths[@]:-.}"; do
-  if [[ -d $p ]]; then
-    mapfile -t -O "${#files[@]}" files < <(journals "$p")
-  else
-    if [[ $p != - && ! -f $p ]]; then
-      echo "hledger-fmt: $p: no such file" >&2
-      exit 66
-    fi
-    files+=("$p")
-  fi
-done
-
-collapse_amount_gaps() {
-  awk '
-    /^comment[ \t]*$/ { in_comment = 1 }
-    /^end comment[ \t]*$/ { in_comment = 0 }
-    !in_comment && match($0, /^([ \t]+[^ \t;]([^ \t]| [^ \t])*)(  +|\t[ \t]*)([^;]*[^; \t])(.*)$/, m) {
-      amount = m[4]
-      gsub(/[ \t][ \t]+|\t/, " ", amount)
-      print m[1] m[3] amount m[5]
-      next
-    }
-    { print }'
-}
-
-align_account_comments() {
-  awk '
-    function parse(line, m) {
-      if (match(line, /^(account +[^ \t]([^ \t]| [^ \t])*)(  +|\t[ \t]*)(;.*)$/, m)) {
-        head = m[1]; tail = m[4]; return 1
-      }
-      return 0
-    }
-    { lines[NR] = $0; if (parse($0) && length(head) > width) width = length(head) }
-    END {
-      for (i = 1; i <= NR; i++) {
-        if (parse(lines[i])) printf "%-*s  %s\n", width, head, tail
-        else print lines[i]
-      }
-    }'
-}
+((${#paths[@]})) || paths=(.)
 
 tmp=$(mktemp -d)
 new=
 trap 'rm -rf -- "$tmp" ${new:+"$new"}' EXIT
 
-changed=0
-for f in "${files[@]}"; do
-  src=$f
-  if [[ $f == - ]]; then
-    src=$tmp/stdin
-    cat >"$src"
-  fi
-  if [[ -s $src ]]; then
-    collapse_amount_gaps <"$src" |
-      "$HLEDGER_FMT" --no-diff --exit-zero-on-changes - |
-      align_account_comments >"$tmp/out"
+failed=0
+fail() {
+  echo "hledger-fmt: $1" >&2
+  failed=1
+}
+
+files=()
+for p in "${paths[@]}"; do
+  [[ $p != -?* ]] || p=./$p
+  if [[ -d $p ]]; then
+    find -H "$p" \( -name .git -o -name .direnv \) -prune -o -type f \
+      \( -name '*.journal' -o -name '*.hledger' -o -name '*.j' \) -print0 >"$tmp/found" ||
+      fail "$p: could not search all of it"
+    sort -z -o "$tmp/found" "$tmp/found"
+    mapfile -d '' -t -O "${#files[@]}" files <"$tmp/found"
+  elif [[ $p == - || -e $p ]]; then
+    files+=("$p")
   else
-    : >"$tmp/out"
-  fi
-
-  same=1
-  cmp -s "$src" "$tmp/out" || same=0
-  ((same)) || changed=1
-
-  if ((fix)) && [[ $f != - ]]; then
-    if ((!same)); then
-      new=$(mktemp -- "$(dirname -- "$f")/.hledger-fmt.XXXXXX")
-      chmod --reference="$f" -- "$new"
-      cat "$tmp/out" >"$new"
-      mv -- "$new" "$f"
-    fi
-  elif ((!show_diff)); then
-    cat "$tmp/out"
-  elif ((!same)); then
-    diff -u --label "$f" --label "$f" "$src" "$tmp/out" || true
+    echo "hledger-fmt: $p: no such file" >&2
+    exit 66
   fi
 done
 
-if ((changed && !exit_zero)); then
+# Text in quotes, such as a commodity name, is left alone.
+collapse_amount_gaps() {
+  awk '
+    function collapse(text,  out) {
+      while (match(text, /"[^"]*"/)) {
+        out = out gensub(/[ \t]+/, " ", "g", substr(text, 1, RSTART - 1)) substr(text, RSTART, RLENGTH)
+        text = substr(text, RSTART + RLENGTH)
+      }
+      return out gensub(/[ \t]+/, " ", "g", text)
+    }
+    /^comment[ \t\r]*$/ { in_comment = 1 }
+    /^end comment[ \t\r]*$/ { in_comment = 0 }
+    !in_comment && match($0, /^([ \t]+[^ \t;]([^ \t]| [^ \t])*)(  +|\t[ \t]*)(([^;"]|"[^"]*")*([^; \t"]|"[^"]*"))(.*)$/, m) {
+      print m[1] m[3] collapse(m[4]) m[7]
+      next
+    }
+    { print }'
+}
+
+# The UTF-8 locale makes awk count characters, not bytes.
+align_account_comments() {
+  LC_ALL=C.UTF-8 awk '
+    /^comment[ \t\r]*$/ { in_comment = 1 }
+    /^end comment[ \t\r]*$/ { in_comment = 0 }
+    { lines[NR] = $0 }
+    !in_comment && match($0, /^(account +[^ \t]([^ \t]| [^ \t])*)(  +|\t[ \t]*)(;.*)$/, m) {
+      head[NR] = m[1]
+      tail[NR] = m[4]
+      if (length(m[1]) > width) width = length(m[1])
+    }
+    END {
+      for (i = 1; i <= NR; i++) {
+        if (i in head) printf "%-*s  %s\n", width, head[i], tail[i]
+        else print lines[i]
+      }
+    }'
+}
+
+same_text() {
+  cmp -s <(tr -d '[:space:]' <"$1") <(tr -d '[:space:]' <"$2")
+}
+
+# Replaces the file $1, or the one it links to, with the formatted output.
+replace() {
+  local target links
+  target=$(realpath -- "$1")
+  links=$(stat -c %h -- "$target")
+  new=$(mktemp -- "$(dirname -- "$target")/.hledger-fmt.XXXXXX")
+  cat "$tmp/out" >"$new"
+  cp --attributes-only --preserve=mode,ownership -- "$target" "$new"
+  if ! cmp -s "$tmp/src" "$target"; then
+    fail "$1: changed while being formatted; left as it is"
+    rm -f -- "$new"
+    new=
+    return
+  elif ((links > 1)); then
+    # Moving a new file into place would break the hard links.
+    cat "$tmp/out" >"$target"
+    rm -f -- "$new"
+  else
+    mv -f -- "$new" "$target"
+  fi
+  new=
+  echo "hledger-fmt: formatted $1" >&2
+}
+
+changed=0
+for f in "${files[@]}"; do
+  if ! cat -- "$f" >"$tmp/src"; then
+    fail "$f: could not be read"
+    continue
+  fi
+  if [[ ! -s $tmp/src ]]; then
+    : >"$tmp/out"
+  elif ! collapse_amount_gaps <"$tmp/src" |
+    "$HLEDGER_FMT" --no-diff --exit-zero-on-changes - |
+    align_account_comments >"$tmp/out"; then
+    fail "$f: could not be formatted"
+    continue
+  elif ! same_text "$tmp/src" "$tmp/out"; then
+    fail "$f: left as it is, since formatting would change its text (one cause is a one-character amount, such as 5)"
+    continue
+  fi
+
+  same=1
+  cmp -s "$tmp/src" "$tmp/out" || same=0
+  ((same)) || changed=1
+
+  if ((fix)) && [[ $f != - && -f $f ]]; then
+    if ((!same)); then
+      replace "$f"
+    fi
+  elif ((fix || !show_diff)); then
+    cat "$tmp/out"
+  elif ((!same)); then
+    diff -u --label "$f" --label "$f" "$tmp/src" "$tmp/out" || true
+  fi
+done
+
+if ((failed)); then
+  exit 1
+elif ((changed && !exit_zero)); then
   exit 2
 fi

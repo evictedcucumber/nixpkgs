@@ -21,7 +21,7 @@ let
     if found != null && manifests ? ${found} then
       found
     else
-      throw "rust channel '${channel}' is not in pkgs/rustToolchainFor/manifests.json; use 1.x.y, 1.x, stable, or nightly-YYYY-MM-DD, and add missing ones with pkgs/rustToolchainFor/update.sh <channel>";
+      throw "rust channel '${channel}' is not in pkgs/rustToolchainFor/manifests.json; use stable, 1.x, 1.x.y, or nightly-YYYY-MM-DD, and add a missing 1.x.y or nightly-YYYY-MM-DD with pkgs/rustToolchainFor/update.sh <channel>";
 
   manifestUrl =
     channel:
@@ -33,15 +33,16 @@ let
     else
       "https://static.rust-lang.org/dist/channel-rust-${channel}.toml";
 
+  # As in rustup, a one-line rust-toolchain file holds only a channel, and anything else is TOML.
   readToolchainFile =
     file:
     let
-      text = builtins.readFile file;
+      text = lib.trim (builtins.readFile file);
     in
-    if lib.hasInfix "[toolchain]" text then
-      (builtins.fromTOML text).toolchain
+    if baseNameOf file == "rust-toolchain" && !lib.hasInfix "\n" text then
+      { channel = text; }
     else
-      { channel = lib.trim text; };
+      (builtins.fromTOML text).toolchain;
 in
 # The toolchain from `dir`'s rust-toolchain or rust-toolchain.toml file, else the latest stable.
 dir:
@@ -50,8 +51,18 @@ let
     (dir + "/rust-toolchain")
     (dir + "/rust-toolchain.toml")
   ];
-  toolchain = if file == null then { } else readToolchainFile file;
-  channel = resolve (toolchain.channel or "stable");
+  toolchain =
+    if !lib.pathIsDirectory dir then
+      throw "rustToolchainFor takes the directory that holds the rust-toolchain file, not '${toString dir}'"
+    else if file == null then
+      { }
+    else
+      readToolchainFile file;
+  channel =
+    if toolchain ? path then
+      throw "rustToolchainFor doesn't support 'path' in ${toString file}; use 'channel'"
+    else
+      resolve (toolchain.channel or "stable");
 in
 callPackage ./toolchain.nix { } {
   manifest = builtins.fromTOML (

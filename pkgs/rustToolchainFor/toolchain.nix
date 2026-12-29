@@ -16,15 +16,8 @@ let
   host = "x86_64-unknown-linux-gnu";
   version = lib.head (lib.splitString " " manifest.pkg.rust.version);
 
-  # rust-lld became the default linker on x86_64-unknown-linux-gnu in 1.90 stable and 1.80 nightly,
-  # and nightlies take the unstable -Z form until the feature is stabilized.
-  linkerFeaturesFlag =
-    if lib.versionAtLeast version "1.90" then
-      "-Clinker-features=-lld"
-    else if lib.hasInfix "nightly" manifest.pkg.rust.version && lib.versionAtLeast version "1.80" then
-      "-Zlinker-features=-lld"
-    else
-      null;
+  # rust-lld became the default linker on x86_64-unknown-linux-gnu in 1.90.
+  usesRustLld = lib.versionAtLeast version "1.90";
 
   resolve = name: manifest.renames.${name}.to or name;
   lookup = name: target: manifest.pkg.${resolve name}.target.${target} or null;
@@ -81,12 +74,15 @@ stdenv.mkDerivation {
       rm -r "$dir"
     done
   ''
-  + lib.optionalString (linkerFeaturesFlag != null) ''
-    mv $out/bin/rustc $out/bin/.rustc-wrapped
-    substitute ${./rustc-wrapper.sh} $out/bin/rustc \
-      --replace-fail @rustc@ $out/bin/.rustc-wrapped \
-      --replace-fail @flag@ ${linkerFeaturesFlag}
-    chmod +x $out/bin/rustc
+  + lib.optionalString usesRustLld ''
+    # clippy-driver links build scripts itself, without calling rustc.
+    for bin in rustc clippy-driver; do
+      [ -e "$out/bin/$bin" ] || continue
+      mv "$out/bin/$bin" "$out/bin/.$bin-wrapped"
+      substitute ${./rustc-wrapper.sh} "$out/bin/$bin" \
+        --replace-fail @driver@ "$out/bin/.$bin-wrapped"
+      chmod +x "$out/bin/$bin"
+    done
   ''
   + ''
     runHook postInstall

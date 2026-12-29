@@ -13,28 +13,30 @@ sri_re='^sha256-'
 
 fetch() { curl -fsSL --proto '=https' --max-time 60 --retry 3 "$@"; }
 
-require_single() {
-  if [[ -z $1 || $1 == *$'\n'* ]]; then
-    echo "error: expected one $2, got: '$1'" >&2
-    exit 1
-  fi
-}
-
+failed=0
 channels=("$@")
 if [[ ${#channels[@]} -eq 0 ]]; then
   version=$(fetch "$dist/channel-rust-stable.toml" |
-    awk '/^\[pkg\.rust\]$/ { found = 1; next } found && /^version/ { gsub(/"/, "", $3); print $3; found = 0 }')
-  require_single "$version" "stable version"
-  date=$(fetch "$dist/channel-rust-nightly.toml" | awk -F'"' '/^date = / { print $2 }')
-  require_single "$date" "nightly date"
-  channels=("$version" "nightly-$date")
+    awk '/^\[pkg\.rust\]$/ { found = 1; next } found && /^version/ { gsub(/"/, "", $3); print $3; found = 0 }') || version=
+  if [[ $version =~ $stable_re ]]; then
+    channels+=("$version")
+  else
+    echo "error: expected one stable version, got: '$version'" >&2
+    failed=1
+  fi
+  date=$(fetch "$dist/channel-rust-nightly.toml" | awk -F'"' '/^date = / { print $2 }') || date=
+  if [[ nightly-$date =~ $nightly_re ]]; then
+    channels+=("nightly-$date")
+  else
+    echo "error: expected one nightly date, got: '$date'" >&2
+    failed=1
+  fi
 fi
 
-[[ -f $file ]] || echo '{}' >"$file"
+[[ -s $file ]] || echo '{}' >"$file"
 tmp=$(mktemp "$file.XXXXXX")
 trap 'rm -f -- "$tmp"' EXIT
 
-failed=0
 for channel in "${channels[@]}"; do
   if [[ $channel =~ $nightly_re ]]; then
     url="$dist/${channel#nightly-}/channel-rust-nightly.toml"

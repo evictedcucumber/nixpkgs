@@ -1,79 +1,61 @@
 # nixpkgs
 
-My own custom nixpkgs: packages nixpkgs lacks, and overrides of ones it has. It tracks `nixos-unstable`, and CI updates nixpkgs and the packages daily at 01:00 SAST.
-
-Only `x86_64-linux` is supported.
+My own custom nixpkgs: `nixos-unstable` plus packages it lacks and overrides of ones it has, updated daily. Only `x86_64-linux` is supported.
 
 ## Features
 
 - Helium browser, with NixOS and home-manager modules
+- `hledger-lsp`, and a safer `hledger-fmt` that refuses to write a journal if formatting would change its text
 - OpenMono and OpenMono Nerd fonts
 - `pkgs.rustToolchainFor`: a Rust toolchain from your project's `rust-toolchain` file
-- rust-overlay's `pkgs.rust-bin`
+- [rust-overlay](https://github.com/oxalica/rust-overlay)'s `pkgs.rust-bin`
+- `pkgs.stable`: the current NixOS release, for when a package is broken on unstable
 
-## Outputs
+## Install
 
-| Output | What it is |
-| --- | --- |
-| `legacyPackages.x86_64-linux` | All of nixpkgs, with this repo's packages and overrides applied |
-| `overlays.default` | The same additions and overrides, as an overlay for your own nixpkgs. Includes [rust-overlay](https://github.com/oxalica/rust-overlay)'s `pkgs.rust-bin` and `pkgs.rustToolchainFor` |
-| `overlays.stable` | Adds `pkgs.stable` (the current NixOS release), for when unstable breaks. Already applied in `legacyPackages` |
-| `packages.x86_64-linux` | Only the packages this repo adds or overrides |
-| `nixosModules.helium` | System-wide Helium policies and force-installed extensions. Doesn't install the browser |
-| `homeModules.helium` | Installs Helium for a user, with launch flags, native messaging hosts, and dictionaries |
-
-## Usage
-
-Take nixpkgs and home-manager from this repo, so you get the versions CI built the packages and modules with and update them all with one input:
+Add this repo to your flake, and take nixpkgs and home-manager from it:
 
 ```nix
 inputs = {
   my-nixpkgs.url = "github:evictedcucumber/nixpkgs";
   nixpkgs.follows = "my-nixpkgs/nixpkgs";
-  home-manager.follows = "my-nixpkgs/home-manager";
+  home-manager.follows = "my-nixpkgs/home-manager"; # only if you use it
 };
 ```
 
-To pick your own versions instead, make this repo's `nixpkgs` and `home-manager` inputs follow yours with `my-nixpkgs.inputs.nixpkgs.follows` and `my-nixpkgs.inputs.home-manager.follows`.
-
-Either way, add the overlay for `pkgs.<package>`, and import the [Helium modules](#helium-modules) for `programs.helium`.
-
-### Apply the overlay
-
-In a project:
+Then apply the overlays. In a project:
 
 ```nix
-{
-  outputs =
-    { nixpkgs, my-nixpkgs, ... }:
-    let
-      pkgs = import nixpkgs {
-        system = "x86_64-linux";
-        overlays = [ my-nixpkgs.overlays.default ];
-        config.allowUnfree = true;
-      };
-    in
-    {
-      devShells.x86_64-linux.default = pkgs.mkShell {
-        packages = [ pkgs.hello ];
-      };
-    };
-}
+pkgs = import nixpkgs {
+  system = "x86_64-linux";
+  overlays = [
+    my-nixpkgs.overlays.default
+    my-nixpkgs.overlays.stable # only for pkgs.stable
+  ];
+};
 ```
 
-In a NixOS module, with `inputs` passed through `specialArgs`:
+In NixOS, set `nixpkgs.overlays` to the same list.
 
-```nix
-{ inputs, pkgs, ... }:
-{
-  nixpkgs.overlays = [ inputs.my-nixpkgs.overlays.default ];
-  environment.systemPackages = [ pkgs.hello ];
-}
+To update everything, run `nix flake update my-nixpkgs`.
+
+## Usage
+
+### Without installing
+
+Run a program, or build any package into `./result`:
+
+```bash
+nix run github:evictedcucumber/nixpkgs#helium
+```
+
+```bash
+nix build github:evictedcucumber/nixpkgs#helium
 ```
 
 ### Rust toolchains
 
-`pkgs.rustToolchainFor ./.` returns the toolchain pinned by the project's `rust-toolchain.toml` (or `rust-toolchain`) file, or the latest stable Rust if there is none:
+`rustToolchainFor` takes the directory that holds your `rust-toolchain.toml` or `rust-toolchain` file, and gives the latest stable Rust if there is none:
 
 ```nix
 devShells.x86_64-linux.default = pkgs.mkShell {
@@ -81,75 +63,34 @@ devShells.x86_64-linux.default = pkgs.mkShell {
 };
 ```
 
-It supports `stable`, stable versions (`1.85.0`, or `1.85` for the newest patch release), dated nightlies (`nightly-2026-11-19`), and the file's `components`, `targets`, and `profile`. If both `rust-toolchain` and `rust-toolchain.toml` exist, `rust-toolchain` wins. Only the channels this repo has pinned are available. To request another, open an issue or PR.
-
-rust-overlay's `pkgs.rust-bin` is also included, in both `pkgs` and `pkgs.stable` (which has no nightly toolchains), for example `pkgs.rust-bin.stable.latest.default.override { targets = [ "wasm32-unknown-unknown" ]; }`.
-
-### Fall back to stable
-
-When a package is broken on unstable, take it from `pkgs.stable` instead, for example `pkgs.stable.hello`. It is stable nixpkgs with rust-overlay's `rust-bin`, but without this repo's packages or overrides. Add `my-nixpkgs.overlays.stable` next to `overlays.default` to get it. It inherits `allowUnfree`, `allowUnfreePredicate`, `permittedInsecurePackages`, and `allowInsecurePredicate` from your config.
-
-If you need stable nixpkgs elsewhere, take it from this repo too, so a second copy isn't fetched:
-
-```nix
-nixpkgs-stable.follows = "my-nixpkgs/nixpkgs-stable";
-```
-
-If you pin your own nixpkgs, add your stable input the same way: `my-nixpkgs.inputs.nixpkgs-stable.follows = "nixpkgs-stable"`.
-
-### Run a package directly
-
-```bash
-nix run github:evictedcucumber/nixpkgs#<package>
-```
-
-```bash
-nix shell github:evictedcucumber/nixpkgs#<package>
-```
+The channel can be `stable`, a version (`1.85` or `1.85.0`), or a dated nightly (`nightly-2026-11-19`), if this repo has [pinned it](pkgs/rustToolchainFor/manifests.json). For any other, use `pkgs.rust-bin`.
 
 ### Helium modules
 
-Import these where you need them. Neither needs the overlay.
+The NixOS module sets system-wide policies, which Chromium also reads, and force-installs extensions. The home-manager module installs the browser. Neither needs the overlay.
 
 ```nix
-# NixOS configuration
-{ inputs, ... }:
-{
-  imports = [ inputs.my-nixpkgs.nixosModules.helium ];
-  programs.helium = {
-    enable = true;
-    extensions = [ "nngceckbapebfimnlniiiahkandclblb" ]; # Bitwarden
-    policies.PasswordManagerEnabled = false;
-  };
-}
+# NixOS
+imports = [ inputs.my-nixpkgs.nixosModules.helium ];
+programs.helium = {
+  enable = true;
+  extensions = [ "nngceckbapebfimnlniiiahkandclblb" ]; # Bitwarden
+  policies.PasswordManagerEnabled = false;
+};
 ```
 
 ```nix
-# home-manager configuration
-{ inputs, pkgs, ... }:
-{
-  imports = [ inputs.my-nixpkgs.homeModules.helium ];
-  programs.helium = {
-    enable = true;
-    commandLineArgs = [
-      "--enable-wayland-ime"
-      "--wayland-text-input-version=3"
-    ];
-    nativeMessagingHosts = [ pkgs.keepassxc ];
-    dictionaries = [ pkgs.hunspellDictsChromium.en_US ];
-  };
-}
+# home-manager
+imports = [ inputs.my-nixpkgs.homeModules.helium ];
+programs.helium = {
+  enable = true;
+  commandLineArgs = [ "--enable-wayland-ime" ];
+  nativeMessagingHosts = [ pkgs.keepassxc ];
+  dictionaries = [ pkgs.hunspellDictsChromium.en_US ];
+};
 ```
 
-### Get the latest updates
-
-This updates the packages, and the nixpkgs and home-manager that follow this repo:
-
-```bash
-nix flake update my-nixpkgs
-```
-
-If you pin your own, update them too with `nix flake update my-nixpkgs nixpkgs home-manager`.
+Extensions install only after you enable Helium services in its first-run setup (`helium://setup`).
 
 ## Contributing
 

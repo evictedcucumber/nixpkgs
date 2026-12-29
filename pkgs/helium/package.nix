@@ -100,6 +100,7 @@ stdenv.mkDerivation (finalAttrs: {
       "''${gappsWrapperArgs[@]}" \
       --prefix LD_LIBRARY_PATH : ${
         lib.makeLibraryPath [
+          gtk3
           libGL
           libpulseaudio
           libva
@@ -108,7 +109,7 @@ stdenv.mkDerivation (finalAttrs: {
         ]
       } \
       --prefix PATH : ${lib.makeBinPath [ xdg-utils ]} \
-      --set CHROME_WRAPPER $out/bin/helium \
+      --set CHROME_WRAPPER helium \
       --add-flags ${lib.escapeShellArg commandLineArgs}
   '';
 

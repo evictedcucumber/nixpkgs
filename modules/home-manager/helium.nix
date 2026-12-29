@@ -16,7 +16,7 @@ in
       type = lib.types.nullOr lib.types.package;
       default = pkgs.callPackage ../../pkgs/helium/package.nix { };
       defaultText = lib.literalMD "the `helium` package from this flake";
-      description = "The Helium package to install, or `null` to manage only its configuration.";
+      description = "The Helium package to install, or `null` to manage only its configuration. {option}`commandLineArgs` replaces any flags already set on it.";
     };
 
     finalPackage = lib.mkOption {

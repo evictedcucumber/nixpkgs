@@ -44,9 +44,13 @@
         ];
       };
 
-      packages.${system} = lib.filterAttrs (_: lib.isDerivation) (
-        lib.getAttrs (lib.attrNames (self.overlays.default pkgs pkgs)) pkgs
-      );
+      # Named, not filtered with isDerivation, which would download rust-overlay.
+      packages.${system} = lib.getAttrs (lib.attrNames (
+        removeAttrs (self.overlays.default pkgs pkgs) [
+          "rust-bin"
+          "rustToolchainFor"
+        ]
+      )) pkgs;
 
       checks.${system} =
         self.packages.${system}
@@ -55,8 +59,8 @@
             self
             nixpkgs
             home-manager
-            pkgs
             ;
+          pkgs = nixpkgs.legacyPackages.${system}; # Without the overlay, which the modules don't need.
         }
         // {
           rust-toolchain = pkgs.rustToolchainFor ./.;

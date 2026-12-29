@@ -31,7 +31,7 @@ A flake that adds packages to nixpkgs and overrides existing ones, for use in ot
 
 - `git add -N <new files>` first: flakes only see tracked files.
 - List the recipes (format, evaluate, build, check, update): `nix develop -c just --list`. Run one with `nix develop -c just <recipe>`.
-- With Nix 2.35, nix-update fails on flakes ([nix-update#687](https://github.com/Mic92/nix-update/issues/687)), so the dev shell and CI use one built against Nix 2.34, falling back to `pkgs.nix` if nixpkgs drops 2.34.
+- With Nix 2.35, nix-update fails on flakes ([nix-update#687](https://github.com/Mic92/nix-update/issues/687)), so the dev shell and CI use one built against Nix 2.34, falling back to `pkgs.nix` once nixpkgs removes 2.34.
 - Hashes: set `lib.fakeHash`, build, and copy the `got:` value. Never guess one.
 
 ## Conventions

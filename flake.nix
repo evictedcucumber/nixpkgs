@@ -21,6 +21,13 @@
       inherit (nixpkgs) lib;
       system = "x86_64-linux";
       pkgs = self.legacyPackages.${system};
+
+      # nix-update fails on flakes with Nix 2.35: https://github.com/Mic92/nix-update/issues/687
+      # nixpkgs replaces a removed version with a throw, so `or` alone wouldn't fall back.
+      nix_2_34 = builtins.tryEval (pkgs.nixVersions.nix_2_34 or pkgs.nix);
+      nix-update = pkgs.nix-update.override {
+        nix = if nix_2_34.success then nix_2_34.value else pkgs.nix;
+      };
     in
     {
       overlays.default = import ./overlay.nix;
@@ -68,19 +75,29 @@
 
       formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt-tree;
 
-      devShells.${system}.default = pkgs.mkShell {
-        packages = [
-          self.formatter.${system}
-          pkgs.curl
-          pkgs.git
-          pkgs.jq
-          pkgs.just
-          pkgs.lefthook
-          # nix-update fails on flakes with Nix 2.35: https://github.com/Mic92/nix-update/issues/687
-          (pkgs.nix-update.override { nix = pkgs.nixVersions.nix_2_34 or pkgs.nix; })
-          pkgs.shellcheck
-        ];
-        shellHook = "lefthook install >/dev/null";
+      devShells.${system} = {
+        default = pkgs.mkShell {
+          packages = [
+            self.formatter.${system}
+            pkgs.curl
+            pkgs.git
+            pkgs.jq
+            pkgs.just
+            pkgs.lefthook
+            nix-update
+            pkgs.shellcheck
+          ];
+          shellHook = "lefthook install >/dev/null";
+        };
+
+        # What the update job needs, without the git hooks.
+        update = pkgs.mkShellNoCC {
+          packages = [
+            pkgs.curl
+            pkgs.jq
+            nix-update
+          ];
+        };
       };
     };
 }

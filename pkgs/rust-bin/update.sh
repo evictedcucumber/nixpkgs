@@ -7,7 +7,7 @@ file="$(dirname "$(readlink -f "$0")")/source.json"
 rev_re='^[0-9a-f]{40}$'
 sri_re='^sha256-'
 
-rev=$(git ls-remote https://github.com/oxalica/rust-overlay refs/heads/master | cut -f1)
+rev=$(timeout 60 git ls-remote https://github.com/oxalica/rust-overlay refs/heads/master | cut -f1)
 if [[ ! $rev =~ $rev_re ]]; then
   echo "error: unexpected rev: '$rev'" >&2
   exit 1

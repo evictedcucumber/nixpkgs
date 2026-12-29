@@ -1,7 +1,8 @@
 # Stable nixpkgs as `pkgs.stable`, with rust-overlay's `rust-bin` (no nightlies) but without this repo's packages or overrides.
 nixpkgs-stable: _: prev: {
   stable = import nixpkgs-stable {
-    inherit (prev.stdenv.hostPlatform) system;
+    localSystem = prev.stdenv.buildPlatform;
+    crossSystem = prev.stdenv.hostPlatform;
     overlays = [
       (final: _: {
         rust-bin =

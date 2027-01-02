@@ -17,7 +17,11 @@ eval:
 build name:
     nix build ".#$1" --no-link -L
 
-# Build everything
+# Run one test suite, such as unit-hledger-fmt
+test name:
+    nix build ".#checks.x86_64-linux.$1" --no-link -L
+
+# Build everything and run all the tests
 check:
     nix flake check -L
 

@@ -8,6 +8,9 @@ pre-commit:
     - name: shellcheck
       glob: "*.sh"
       run: shellcheck --shell=bash {staged_files}
+    - name: shellcheck-tests
+      glob: "*.bats"
+      run: shellcheck --shell=bats {staged_files}
 
 pre-push:
   jobs:

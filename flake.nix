@@ -61,18 +61,25 @@
       ))
       pkgs;
 
-    checks.${system} =
-      self.packages.${system}
-      // import ./modules/checks.nix {
+    checks.${system} = let
+      moduleChecks = import ./modules/checks.nix {
         inherit
           self
           nixpkgs
           home-manager
           ;
         pkgs = nixpkgs.legacyPackages.${system}; # Without the overlay, which the modules don't need.
-      }
+      };
+      rust-toolchain = pkgs.rustToolchainFor ./.;
+    in
+      self.packages.${system}
+      // moduleChecks
       // {
-        rust-toolchain = pkgs.rustToolchainFor ./.;
+        inherit rust-toolchain;
+      }
+      // import ./tests {
+        inherit pkgs rust-toolchain;
+        inherit (moduleChecks) helium-nixos-module helium-home-module;
       };
 
     formatter.${system} = nixpkgs.legacyPackages.${system}.alejandra;

@@ -1,7 +1,9 @@
-# Wraps hledger-fmt ($HLEDGER_FMT) to change three things:
+# Wraps hledger-fmt ($HLEDGER_FMT) to change four things:
 # - Inline comments on `account` directives align across the whole file, not per block.
 # - Runs of spaces in a posting's amount are collapsed first, since upstream
 #   misreads them (`acct  ZAR  2.28` becomes `acctZAR  2.28`).
+# - The space between a quoted commodity and its quantity (`"STX40" 7.38`) is hidden
+#   from upstream as \001, since it misaligns such amounts and can drop assertions.
 # - Output that differs from the journal in more than whitespace is refused, since
 #   upstream drops some text (`acct  5` becomes `acct`).
 
@@ -97,7 +99,8 @@ collapse_amount_gaps() {
     /^comment[ \t\r]*$/ { in_comment = 1 }
     /^end comment[ \t\r]*$/ { in_comment = 0 }
     !in_comment && match($0, /^([ \t]+[^ \t;]([^ \t]| [^ \t])*)(  +|\t[ \t]*)(([^;"]|"[^"]*")*([^; \t"]|"[^"]*"))(.*)$/, m) {
-      print m[1] m[3] collapse(m[4]) m[7]
+      amount = gensub(/("[^"]*") (-?[0-9])/, "\\1\001\\2", "g", collapse(m[4]))
+      print m[1] m[3] amount m[7]
       next
     }
     { print }'
@@ -160,6 +163,7 @@ for f in "${files[@]}"; do
     : >"$tmp/out"
   elif ! collapse_amount_gaps <"$tmp/src" |
     "$HLEDGER_FMT" --no-diff --exit-zero-on-changes - |
+    tr '\001' ' ' |
     align_account_comments >"$tmp/out"; then
     fail "$f: could not be formatted"
     continue

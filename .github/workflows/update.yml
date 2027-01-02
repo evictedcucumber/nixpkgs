@@ -13,119 +13,14 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'schedule' }}
 
 jobs:
-  update:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    outputs:
-      base: ${{ steps.collect.outputs.base }}
-      patches: ${{ steps.collect.outputs.patches }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref_name }} # The latest commit, even if this run waited for another.
-          persist-credentials: false
-      - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
-
-      - name: Configure git
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git rev-parse HEAD | tee "$RUNNER_TEMP/base" >"$RUNNER_TEMP/checked"
-
-      - name: Update
-        timeout-minutes: 75
-        shell: bash
-        run: |
-          shopt -s nullglob
-          failed=$RUNNER_TEMP/failed
-          : >"$failed"
-
-          check_commit() {
-            if nix flake check -L; then
-              git rev-parse HEAD >"$RUNNER_TEMP/checked"
-            else
-              echo "::warning::Dropping $1: nix flake check failed"
-              git reset --hard HEAD~1
-              echo "$1" >>"$failed"
-            fi
-          }
-
-          if nix flake update; then
-            if ! git diff --quiet -- flake.lock; then
-              git commit -m "chore(flake): update inputs" -- flake.lock
-              check_commit flake.lock
-            fi
-          else
-            echo "::warning::Failed to update flake inputs"
-            git checkout -- flake.lock
-            echo flake.lock >>"$failed"
-          fi
-
-          for dir in pkgs/*/; do
-            pkg=$(basename "$dir")
-            version=
-            update_failed=false
-            # A package with its own update.sh prints what it added; the rest go through nix-update.
-            # git is taken from the runner.
-            if [ -x "$dir/update.sh" ]; then
-              updated=$(nix develop .#update -c "$dir/update.sh") || update_failed=true
-              version=${updated//$'\n'/, }
-            elif nix develop .#update -c nix-update --flake "$pkg" && version=$(nix eval --raw ".#$pkg.version"); then
-              :
-            else
-              update_failed=true
-              git checkout -- "$dir"
-            fi
-            if $update_failed; then
-              echo "::warning::Failed to update $pkg"
-              echo "$pkg" >>"$failed"
-              git clean -fdq -- "$dir"
-            fi
-            # update.sh writes each entry atomically, so keep what it finished before failing.
-            git add -A -- "$dir"
-            if ! git diff --cached --quiet -- "$dir"; then
-              git commit -m "chore($pkg): update to $version" -- "$dir"
-              check_commit "$pkg"
-            fi
-          done
-
-          if [ -s "$failed" ]; then
-            echo "::error::Failed: $(sort -u "$failed" | paste -sd, - | sed 's/,/, /g')"
-            exit 1
-          fi
-
-      # Runs even if Update failed or timed out, so the commits that passed the checks still go out.
-      - name: Collect checked commits
-        id: collect
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          base=$(<"$RUNNER_TEMP/base")
-          checked=$(<"$RUNNER_TEMP/checked")
-          echo "base=$base" >>"$GITHUB_OUTPUT"
-          if [ "$checked" != "$base" ]; then
-            echo "patches=$(git format-patch --stdout "$base..$checked" | gzip | base64 -w0)" >>"$GITHUB_OUTPUT"
-          fi
-
-  # A job of its own, since the update job runs updated code that must not reach a token that can push.
-  push:
-    needs: update
-    if: ${{ !cancelled() && needs.update.outputs.patches != '' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  inputs:
     permissions:
       contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.update.outputs.base }}
-      # Rejected if the branch has moved since the checks ran; the next run redoes the updates.
-      - name: Push
-        env:
-          PATCHES: ${{ needs.update.outputs.patches }}
-        shell: bash
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          base64 -d <<<"$PATCHES" | gunzip | git am
-          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+    uses: evictedcucumber/ci/.github/workflows/update-flake.yml@v1
+
+  packages:
+    needs: inputs
+    if: ${{ !cancelled() }} # Update the packages even if the inputs failed.
+    permissions:
+      contents: write
+    uses: evictedcucumber/ci/.github/workflows/update-nix-packages.yml@v1

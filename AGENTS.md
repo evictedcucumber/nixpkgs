@@ -17,12 +17,12 @@ A flake that adds packages to nixpkgs and overrides existing ones, for use in ot
 - `modules/nixos/<name>.nix`, `modules/home-manager/<name>.nix`: NixOS and home-manager modules, exported by hand in `flake.nix`. A module's default package is `pkgs.callPackage` on its `pkgs/<name>/package.nix`, so it works without the overlay. Add a sample config for each module to `modules/checks.nix`, which `nix flake check` evaluates and builds.
 - `overrides.nix`: changes to packages nixpkgs already has (`prev.<pkg>.override` / `overrideAttrs`), or replacements that wrap `prev.<pkg>`, such as `hledger-fmt`. Files an override reads live in `overrides/`. CI's update loop covers only `pkgs/`, so overrides follow nixpkgs through `nix flake update`.
 - `overlay-stable.nix` (`overlays.stable`): exposes the `nixpkgs-stable` input as `pkgs.stable`, with `pkgs/rust-bin` but untouched by this repo's overlay. Bump its branch in `flake.nix` after each NixOS release.
-- `.github/workflows/update.yml`: runs daily at 01:00 SAST (23:00 UTC), in two jobs. `update` (90 minute timeout, 75 for its Update step) has a read-only token, since it runs updated code. It runs `nix flake update`, then each package's `update.sh` if it has one, else `nix-update`. After each commit it runs `nix flake check` and drops the commit if that fails. A failed `update.sh` keeps the entries it finished; a failed `nix-update` is reverted. It fails if anything failed, listing it, but still hands the commits that passed to `push` as patches, even after a timeout. `push` applies them to the commit they were checked on and pushes; if the branch has moved, the push is rejected and the next run redoes the updates. The updaters run in the `update` dev shell. Only one run goes at a time: a scheduled run cancels any run in progress, and a manual run waits for it.
+- `.github/workflows/update.yml`: runs daily at 01:00 SAST (23:00 UTC) and calls two reusable workflows from [evictedcucumber/ci](https://github.com/evictedcucumber/ci) at `@v1`, so change how updates work there, not here. `update-flake.yml` updates `flake.lock`; `update-nix-packages.yml` then updates each package in `pkgs/` with its `update.sh` if it has one, else `nix-update`, even if the inputs failed. Each pushes only what passes `nix flake check`. A package whose update fails keeps its old version and fails the run. Only one run goes at a time: a scheduled run cancels any run in progress, and a manual run waits for it.
 
 ## Adding or overriding a package
 
 - New package: create `pkgs/<name>/package.nix`, written like a nixpkgs `package.nix` (`{ lib, stdenv, fetchurl, ... }: ...`), with `pname`, `version`, and `meta` (`description`, `homepage`, `license`, `platforms`, `mainProgram`).
-- Fetch sources so `nix-update` can bump them: a versioned URL or `fetchFromGitHub` with `rev`/`tag` built from `version`. If it can't, add an executable `update.sh` that updates the package's files and prints what changed, which CI runs instead (see `pkgs/rust-bin/`).
+- Fetch sources so `nix-update` can bump them: a versioned URL or `fetchFromGitHub` with `rev`/`tag` built from `version`. If it can't, add an executable `update.sh`, which CI runs instead (see `pkgs/rust-bin/`). It must change only files in the package's directory and print the new version, or nothing if there is none. CI provides nix, git, curl, and jq.
 - CI builds every package on a GitHub runner, so prefer upstream release binaries over source builds that would exceed runner limits (Chromium-based browsers, for example).
 - Override: add an entry to `overrides.nix`. Use `final` for dependencies and `prev` for the package being overridden.
 - Only add what is missing or must differ from nixpkgs. Remove an entry once nixpkgs provides it.
@@ -31,7 +31,7 @@ A flake that adds packages to nixpkgs and overrides existing ones, for use in ot
 
 - `git add -N <new files>` first: flakes only see tracked files.
 - List the recipes (format, evaluate, build, check, update): `nix develop -c just --list`. Run one with `nix develop -c just <recipe>`.
-- With Nix 2.35, nix-update fails on flakes ([nix-update#687](https://github.com/Mic92/nix-update/issues/687)), so the dev shell and CI use one built against Nix 2.34, falling back to `pkgs.nix` once nixpkgs removes 2.34.
+- With Nix 2.35, nix-update fails on flakes ([nix-update#687](https://github.com/Mic92/nix-update/issues/687)), so the dev shell uses one built against Nix 2.34, falling back to `pkgs.nix` once nixpkgs removes 2.34.
 - Hashes: set `lib.fakeHash`, build, and copy the `got:` value. Never guess one.
 
 ## Conventions

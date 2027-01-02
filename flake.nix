@@ -75,29 +75,18 @@
 
       formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt-tree;
 
-      devShells.${system} = {
-        default = pkgs.mkShell {
-          packages = [
-            self.formatter.${system}
-            pkgs.curl
-            pkgs.git
-            pkgs.jq
-            pkgs.just
-            pkgs.lefthook
-            nix-update
-            pkgs.shellcheck
-          ];
-          shellHook = "lefthook install >/dev/null";
-        };
-
-        # What the update job needs, without the git hooks.
-        update = pkgs.mkShellNoCC {
-          packages = [
-            pkgs.curl
-            pkgs.jq
-            nix-update
-          ];
-        };
+      devShells.${system}.default = pkgs.mkShell {
+        packages = [
+          self.formatter.${system}
+          pkgs.curl
+          pkgs.git
+          pkgs.jq
+          pkgs.just
+          pkgs.lefthook
+          nix-update
+          pkgs.shellcheck
+        ];
+        shellHook = "lefthook install >/dev/null";
       };
     };
 }

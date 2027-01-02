@@ -95,4 +95,4 @@ Extensions install only after you enable Helium services in its first-run setup 
 
 ## Contributing
 
-Run `nix develop -c just --list` for the build and format commands. See [AGENTS.md](AGENTS.md) for the layout and how to add or override packages.
+Run `nix develop -c just --list` for the build and format commands. See [CLAUDE.md](CLAUDE.md) for the layout and how to add or override packages.

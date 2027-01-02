@@ -65,6 +65,6 @@ for channel in "${channels[@]}"; do
     failed=1
   fi
 done
-if ((failed && !added)); then
+if ((failed && ! added)); then
   exit 1
 fi

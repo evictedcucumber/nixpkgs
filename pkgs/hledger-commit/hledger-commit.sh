@@ -10,15 +10,15 @@ EOF
 }
 
 case ${1-} in
-'') ;;
--h | --help)
-  usage
-  exit 0
-  ;;
-*)
-  usage >&2
-  exit 2
-  ;;
+  '') ;;
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
 esac
 
 cd -- "$(git rev-parse --show-toplevel)" || exit

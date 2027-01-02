@@ -177,18 +177,18 @@ for f in "${files[@]}"; do
   ((same)) || changed=1
 
   if ((fix)) && [[ $f != - && -f $f ]]; then
-    if ((!same)); then
+    if ((! same)); then
       replace "$f"
     fi
-  elif ((fix || !show_diff)); then
+  elif ((fix || ! show_diff)); then
     cat "$tmp/out"
-  elif ((!same)); then
+  elif ((! same)); then
     diff -u --label "$f" --label "$f" "$tmp/src" "$tmp/out" || true
   fi
 done
 
 if ((failed)); then
   exit 1
-elif ((changed && !exit_zero)); then
+elif ((changed && ! exit_zero)); then
   exit 2
 fi

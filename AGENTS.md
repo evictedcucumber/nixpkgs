@@ -23,6 +23,7 @@ A flake that adds packages to nixpkgs and overrides existing ones, for use in ot
 
 - New package: create `pkgs/<name>/package.nix`, written like a nixpkgs `package.nix` (`{ lib, stdenv, fetchurl, ... }: ...`), with `pname`, `version`, and `meta` (`description`, `homepage`, `license`, `platforms`, `mainProgram`).
 - Fetch sources so `nix-update` can bump them: a versioned URL or `fetchFromGitHub` with `rev`/`tag` built from `version`. If it can't, add an executable `update.sh`, which CI runs instead (see `pkgs/rust-bin/`). It must change only files in the package's directory and print the new version, or nothing if there is none. CI provides nix, git, curl, and jq.
+- A script kept in this repo (see `pkgs/hledger-commit/`) is a `writeShellApplication` with no version, and needs an `update.sh` that does nothing so CI doesn't run `nix-update` on it.
 - CI builds every package on a GitHub runner, so prefer upstream release binaries over source builds that would exceed runner limits (Chromium-based browsers, for example).
 - Override: add an entry to `overrides.nix`. Use `final` for dependencies and `prev` for the package being overridden.
 - Only add what is missing or must differ from nixpkgs. Remove an entry once nixpkgs provides it.

@@ -6,7 +6,6 @@
   gnugrep,
   gnused,
 }:
-
 writeShellApplication {
   name = "hledger-commit";
   runtimeInputs = [

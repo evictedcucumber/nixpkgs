@@ -4,7 +4,6 @@
   fetchzip,
   installFonts,
 }:
-
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "openmono-nerd";
   version = "1.002";
@@ -22,7 +21,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     hash = "sha256-5XKNdtEeVDp7WaiW2OK2cNtpyLNQMzERfohdB0RrL+k=";
   };
 
-  nativeBuildInputs = [ installFonts ];
+  nativeBuildInputs = [installFonts];
 
   meta = {
     description = "OpenMono with Nerd Fonts icons, for terminals";

@@ -3,7 +3,6 @@
   buildGoModule,
   fetchFromGitHub,
 }:
-
 buildGoModule (finalAttrs: {
   pname = "hledger-lsp";
   version = "0.4.5";
@@ -17,7 +16,7 @@ buildGoModule (finalAttrs: {
 
   vendorHash = "sha256-imF6wCMC+5J94TQjZU0SXOwlw5SR/EB60GeYVS3O/iA=";
 
-  subPackages = [ "cmd/hledger-lsp" ];
+  subPackages = ["cmd/hledger-lsp"];
 
   ldflags = [
     "-s"

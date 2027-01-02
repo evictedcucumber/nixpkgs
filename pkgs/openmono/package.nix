@@ -4,7 +4,6 @@
   fetchzip,
   installFonts,
 }:
-
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "openmono";
   version = "1.002";
@@ -22,7 +21,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     hash = "sha256-skOi9TO/milD838zRx8hiMFm1ZL0ScJJb6S8t26/llw=";
   };
 
-  nativeBuildInputs = [ installFonts ];
+  nativeBuildInputs = [installFonts];
 
   meta = {
     description = "Monospace family for code and terminals";

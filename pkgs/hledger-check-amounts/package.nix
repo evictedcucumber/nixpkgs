@@ -2,7 +2,6 @@
   lib,
   writeShellApplication,
 }:
-
 writeShellApplication {
   name = "hledger-check-amounts";
   text = builtins.readFile ./hledger-check-amounts.sh;

@@ -3,18 +3,16 @@
   lib,
   pkgs,
   ...
-}:
-let
+}: let
   cfg = config.programs.helium;
-  jsonFormat = pkgs.formats.json { };
-in
-{
+  jsonFormat = pkgs.formats.json {};
+in {
   options.programs.helium = {
     enable = lib.mkEnableOption "system-wide policies for the Helium browser";
 
     extensions = lib.mkOption {
       type = lib.types.listOf (lib.types.strMatching "[a-p]{32}(;.+)?");
-      default = [ ];
+      default = [];
       example = [
         "nngceckbapebfimnlniiiahkandclblb" # Bitwarden
         "dbepggeogbaibhgnhhndojpepiihcmeb" # Vimium
@@ -30,7 +28,7 @@ in
 
     policies = lib.mkOption {
       inherit (jsonFormat) type;
-      default = { };
+      default = {};
       example = {
         PasswordManagerEnabled = false;
         BrowserSignin = 0;
@@ -48,11 +46,13 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    programs.helium.policies.ExtensionInstallForcelist = lib.mkIf (
-      cfg.extensions != [ ]
-    ) cfg.extensions;
+    programs.helium.policies.ExtensionInstallForcelist =
+      lib.mkIf (
+        cfg.extensions != []
+      )
+      cfg.extensions;
 
-    environment.etc."chromium/policies/managed/helium.json" = lib.mkIf (cfg.policies != { }) {
+    environment.etc."chromium/policies/managed/helium.json" = lib.mkIf (cfg.policies != {}) {
       source = jsonFormat.generate "helium-policies.json" cfg.policies;
     };
   };

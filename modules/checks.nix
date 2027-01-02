@@ -4,8 +4,7 @@
   nixpkgs,
   home-manager,
   pkgs,
-}:
-let
+}: let
   nixos = nixpkgs.lib.nixosSystem {
     modules = [
       self.nixosModules.default
@@ -15,7 +14,7 @@ let
         system.stateVersion = "26.05";
         programs.helium = {
           enable = true;
-          extensions = [ "dbepggeogbaibhgnhhndojpepiihcmeb" ];
+          extensions = ["dbepggeogbaibhgnhhndojpepiihcmeb"];
           policies.PasswordManagerEnabled = false;
         };
       }
@@ -34,15 +33,14 @@ let
         };
         programs.helium = {
           enable = true;
-          commandLineArgs = [ "--enable-wayland-ime" ];
-          nativeMessagingHosts = [ pkgs.keepassxc ];
-          dictionaries = [ pkgs.hunspellDictsChromium.en_US ];
+          commandLineArgs = ["--enable-wayland-ime"];
+          nativeMessagingHosts = [pkgs.keepassxc];
+          dictionaries = [pkgs.hunspellDictsChromium.en_US];
         };
       }
     ];
   };
-in
-{
+in {
   helium-nixos-module = nixos.config.environment.etc."chromium/policies/managed/helium.json".source;
   helium-home-module = home.activationPackage;
 }

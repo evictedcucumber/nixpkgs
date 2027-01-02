@@ -37,7 +37,6 @@
   xdg-utils,
   commandLineArgs ? "",
 }:
-
 stdenv.mkDerivation (finalAttrs: {
   pname = "helium";
   version = "0.23.4.1";
@@ -99,16 +98,16 @@ stdenv.mkDerivation (finalAttrs: {
     makeShellWrapper $out/opt/helium/helium $out/bin/helium \
       "''${gappsWrapperArgs[@]}" \
       --prefix LD_LIBRARY_PATH : ${
-        lib.makeLibraryPath [
-          gtk3
-          libGL
-          libpulseaudio
-          libva
-          pipewire
-          vulkan-loader
-        ]
-      } \
-      --prefix PATH : ${lib.makeBinPath [ xdg-utils ]} \
+      lib.makeLibraryPath [
+        gtk3
+        libGL
+        libpulseaudio
+        libva
+        pipewire
+        vulkan-loader
+      ]
+    } \
+      --prefix PATH : ${lib.makeBinPath [xdg-utils]} \
       --set CHROME_WRAPPER helium \
       --add-flags ${lib.escapeShellArg commandLineArgs}
   '';
@@ -118,8 +117,8 @@ stdenv.mkDerivation (finalAttrs: {
     homepage = "https://helium.computer";
     changelog = "https://github.com/imputnet/helium-linux/releases/tag/${finalAttrs.version}";
     license = lib.licenses.gpl3Only;
-    sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
-    platforms = [ "x86_64-linux" ];
+    sourceProvenance = [lib.sourceTypes.binaryNativeCode];
+    platforms = ["x86_64-linux"];
     mainProgram = "helium";
   };
 })

@@ -7,7 +7,7 @@ default:
 
 # Format all Nix files
 fmt:
-    nix fmt
+    nix fmt .
 
 # Evaluate every output without building
 eval:

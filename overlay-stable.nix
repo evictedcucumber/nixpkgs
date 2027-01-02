@@ -5,20 +5,16 @@ nixpkgs-stable: _: prev: {
     crossSystem = prev.stdenv.hostPlatform;
     overlays = [
       (final: _: {
-        rust-bin =
-          let
-            rust-bin = final.callPackage ./pkgs/rust-bin/package.nix { };
-            noNightly =
-              f: arg:
-              let
-                toolchain = f arg;
-              in
-              if final.lib.hasInfix "nightly" toolchain.version then
-                throw "nightly Rust toolchains are only in pkgs.rust-bin, not pkgs.stable.rust-bin"
-              else
-                toolchain;
+        rust-bin = let
+          rust-bin = final.callPackage ./pkgs/rust-bin/package.nix {};
+          noNightly = f: arg: let
+            toolchain = f arg;
           in
-          final.lib.getAttrs [ "stable" "beta" "distRoot" ] rust-bin
+            if final.lib.hasInfix "nightly" toolchain.version
+            then throw "nightly Rust toolchains are only in pkgs.rust-bin, not pkgs.stable.rust-bin"
+            else toolchain;
+        in
+          final.lib.getAttrs ["stable" "beta" "distRoot"] rust-bin
           // {
             fromRustupToolchain = noNightly rust-bin.fromRustupToolchain;
             fromRustupToolchainFile = noNightly rust-bin.fromRustupToolchainFile;
@@ -26,11 +22,13 @@ nixpkgs-stable: _: prev: {
       })
     ];
     # Only these keys: the full evaluated unstable config fails stable's option types.
-    config = prev.lib.intersectAttrs {
-      allowUnfree = null;
-      allowUnfreePredicate = null;
-      permittedInsecurePackages = null;
-      allowInsecurePredicate = null;
-    } prev.config;
+    config =
+      prev.lib.intersectAttrs {
+        allowUnfree = null;
+        allowUnfreePredicate = null;
+        permittedInsecurePackages = null;
+        allowInsecurePredicate = null;
+      }
+      prev.config;
   };
 }

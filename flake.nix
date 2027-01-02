@@ -87,13 +87,21 @@
     devShells.${system}.default = pkgs.mkShell {
       packages = [
         self.formatter.${system}
+        pkgs.bash-language-server
         pkgs.curl
         pkgs.git
         pkgs.jq
         pkgs.just
+        pkgs.just-lsp
         pkgs.lefthook
         nix-update
+        pkgs.nixd
+        pkgs.rumdl
         pkgs.shellcheck
+        pkgs.shfmt
+        pkgs.tombi
+        pkgs.vscode-langservers-extracted
+        pkgs.yaml-language-server
       ];
       shellHook = "lefthook install >/dev/null";
     };

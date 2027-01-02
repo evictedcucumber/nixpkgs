@@ -2,15 +2,15 @@ name: Update
 
 on:
   schedule:
-    - cron: "0 23 * * *" # 01:00 SAST (UTC+2)
-  workflow_dispatch:
+    - cron: "0 1 * * *"
+      timezone: Africa/Johannesburg
 
 permissions:
   contents: read
 
 concurrency:
   group: update
-  cancel-in-progress: ${{ github.event_name == 'schedule' }}
+  cancel-in-progress: true
 
 jobs:
   inputs:

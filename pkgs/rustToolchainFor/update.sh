@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Add Rust channel manifests (1.x.y or nightly-YYYY-MM-DD) to manifests.json.
 # Without arguments, adds the current stable release and the latest nightly.
-# Skips channels that fail and exits 1 at the end if any did.
+# Skips channels that fail, and exits 1 only if any did and none were added, since CI drops a failed update.
 # Needs nix, curl, and jq.
 set -euo pipefail
 
@@ -14,6 +14,7 @@ sri_re='^sha256-'
 fetch() { curl -fsSL --proto '=https' --max-time 60 --retry 3 "$@"; }
 
 failed=0
+added=0
 channels=("$@")
 if [[ ${#channels[@]} -eq 0 ]]; then
   version=$(fetch "$dist/channel-rust-stable.toml" |
@@ -58,9 +59,12 @@ for channel in "${channels[@]}"; do
   fi
   if jq -S --arg c "$channel" --arg h "$hash" '. + {($c): $h}' "$file" >"$tmp" && mv "$tmp" "$file"; then
     echo "$channel"
+    added=1
   else
     echo "skipping $channel: could not update $file" >&2
     failed=1
   fi
 done
-exit "$failed"
+if ((failed && !added)); then
+  exit 1
+fi

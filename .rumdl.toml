@@ -1,0 +1,2 @@
+[global]
+disable = ["MD013"]  # Paragraphs and bullets stay on one line

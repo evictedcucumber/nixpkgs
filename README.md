@@ -6,6 +6,7 @@ My own custom nixpkgs: `nixos-unstable` plus packages it lacks and overrides of 
 
 - Helium browser, with NixOS and home-manager modules
 - `hledger-lsp`, and a safer `hledger-fmt` that refuses to write a journal if formatting would change its text
+- `hledger-commit`, which commits journals with a generated message, and `hledger-check-amounts`, which checks how amounts are written
 - OpenMono and OpenMono Nerd fonts
 - `pkgs.rustToolchainFor`: a Rust toolchain from your project's `rust-toolchain` file
 - [rust-overlay](https://github.com/oxalica/rust-overlay)'s `pkgs.rust-bin`
